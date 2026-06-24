@@ -55,8 +55,8 @@
                     </select>
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Fakultas</label>
-                    <input type="text" id="filter-fakultas" placeholder="Masukkan fakultas" value="{{ request('fakultas') }}" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">jurusan</label>
+                    <input type="text" id="filter-jurusan" placeholder="Masukkan jurusan" value="{{ request('jurusan') }}" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors">
                 </div>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
@@ -184,7 +184,7 @@
                                 <i class="fas fa-at mr-1"></i> Username: {{ $item->user->username ?? 'Tidak ada' }}
                             </p>
                             <p class="text-sm text-gray-500">
-                                {{ $item->fakultas }} • {{ $item->prodi ?: 'Tidak ada prodi' }}
+                                {{ $item->jurusan }} • {{ $item->prodi ?: 'Tidak ada prodi' }}
                             </p>
                             <p class="text-sm text-gray-500">
                                 {{ \Carbon\Carbon::parse($item->tanggal)->translatedFormat('l, d F Y') }} • 
@@ -256,8 +256,8 @@
                             'username' => $item->user->username ?? '-',
                             'pengaju' => $item->nama_pengaju,
                             'jenis' => $item->jenis_pengaju,
-                            'nim' => $item->nim_nip,
-                            'fakultas' => $item->fakultas,
+                            'nis' => $item->nis_nip,
+                            'jurusan' => $item->jurusan,
                             'prodi' => $item->prodi ?? '-',
                             'email' => $item->email,
                             'telepon' => $item->no_telepon,
@@ -299,13 +299,13 @@
                                             {{ ucfirst($item->jenis_pengaju) }}
                                         </span>
                                     </div>
-                                    <div class="text-xs text-gray-400">{{ $item->nim_nip }}</div>
+                                    <div class="text-xs text-gray-400">{{ $item->nis_nip }}</div>
                                 </div>
                             </div>
                          </div>
                         
                         <td class="px-6 py-4">
-                            <div class="text-sm text-gray-900">{{ $item->fakultas }}</div>
+                            <div class="text-sm text-gray-900">{{ $item->jurusan }}</div>
                             <div class="text-sm text-gray-600">{{ $item->prodi ?: '-' }}</div>
                             <div class="text-xs text-gray-500 mt-1">{{ $item->email }}</div>
                             <div class="text-xs text-gray-500">{{ $item->no_telepon }}</div>
@@ -425,7 +425,7 @@
                               class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors" 
                               placeholder="Masukkan alasan penolakan..." 
                               required></textarea>
-                    <p class="text-xs text-gray-500 mt-1">Minimal 5 karakter, maksimal 1000 karakter</p>
+                    <p class="text-xs text-gray-500 mt-1">Minisal 5 karakter, maksimal 1000 karakter</p>
                     <div id="alasan_error" class="text-red-500 text-xs mt-1 hidden"></div>
                 </div>
             </div>
@@ -444,14 +444,14 @@
 
 @push('styles')
 <style>
-/* Animasi untuk modal */
+/* Anisasi untuk modal */
 @keyframes modalFadeIn {
     from { opacity: 0; transform: translateY(-20px); }
     to { opacity: 1; transform: translateY(0); }
 }
 
-.modal-animate {
-    animation: modalFadeIn 0.3s ease-out;
+.modal-anisate {
+    anisation: modalFadeIn 0.3s ease-out;
 }
 
 /* Loading spinner */
@@ -461,7 +461,7 @@
     border-top: 3px solid #3b82f6;
     width: 40px;
     height: 40px;
-    animation: spin 1s linear infinite;
+    anisation: spin 1s linear infinite;
 }
 
 @keyframes spin {
@@ -496,10 +496,10 @@ function showDetailModalPegawai(id) {
         const html = generateDetailHtml(detailData);
         document.getElementById('detailContentPegawai').innerHTML = html;
         
-        // Show modal dengan animasi
+        // Show modal dengan anisasi
         const modal = document.getElementById('detailModalPegawai');
         modal.classList.remove('hidden');
-        modal.classList.add('flex', 'modal-animate');
+        modal.classList.add('flex', 'modal-anisate');
         
     } catch (error) {
         console.error('Error parsing detail data:', error);
@@ -522,7 +522,7 @@ function showDetailModalPegawai(id) {
         
         const modal = document.getElementById('detailModalPegawai');
         modal.classList.remove('hidden');
-        modal.classList.add('flex', 'modal-animate');
+        modal.classList.add('flex', 'modal-anisate');
     }
 }
 
@@ -594,12 +594,12 @@ function generateDetailHtml(data) {
                         </span>
                     </div>
                     <div>
-                        <label class="block text-xs text-gray-500">NIM/NIP</label>
-                        <p class="font-medium">${escapeHtml(data.nim)}</p>
+                        <label class="block text-xs text-gray-500">NIS/NIP</label>
+                        <p class="font-medium">${escapeHtml(data.nis)}</p>
                     </div>
                     <div>
-                        <label class="block text-xs text-gray-500">Fakultas</label>
-                        <p class="font-medium">${escapeHtml(data.fakultas)}</p>
+                        <label class="block text-xs text-gray-500">jurusan</label>
+                        <p class="font-medium">${escapeHtml(data.jurusan)}</p>
                     </div>
                     ${data.prodi && data.prodi !== '-' ? `
                     <div>
@@ -798,7 +798,7 @@ function closeDetailModalPegawai() {
     
     setTimeout(() => {
         modal.classList.add('hidden');
-        modal.classList.remove('flex', 'modal-animate');
+        modal.classList.remove('flex', 'modal-anisate');
         modal.style.opacity = '';
         modal.style.transform = '';
         document.getElementById('detailContentPegawai').innerHTML = `
@@ -828,7 +828,7 @@ function showRejectModalPegawai(id) {
     
     const modal = document.getElementById('rejectModalPegawai');
     modal.classList.remove('hidden');
-    modal.classList.add('flex', 'modal-animate');
+    modal.classList.add('flex', 'modal-anisate');
 }
 
 function closeRejectModalPegawai() {
@@ -839,7 +839,7 @@ function closeRejectModalPegawai() {
     
     setTimeout(() => {
         modal.classList.add('hidden');
-        modal.classList.remove('flex', 'modal-animate');
+        modal.classList.remove('flex', 'modal-anisate');
         modal.style.opacity = '';
         modal.style.transform = '';
         currentRejectId = null;
@@ -859,7 +859,7 @@ function validateAndSubmitReject(event) {
     
     // Validasi
     if (alasan.length < 5) {
-        errorElement.textContent = 'Alasan penolakan harus minimal 5 karakter';
+        errorElement.textContent = 'Alasan penolakan harus minisal 5 karakter';
         errorElement.classList.remove('hidden');
         document.getElementById('alasan_penolakan').focus();
         return false;
@@ -897,7 +897,7 @@ function applyFilters() {
     const status = document.getElementById('filter-status').value;
     const ruangan = document.getElementById('filter-ruangan').value;
     const jenisPengaju = document.getElementById('filter-jenis-pengaju').value;
-    const fakultas = document.getElementById('filter-fakultas').value;
+    const jurusan = document.getElementById('filter-jurusan').value;
     const namaPengaju = document.getElementById('filter-nama-pengaju').value;
     const tanggalMulai = document.getElementById('filter-tanggal-mulai').value;
     const tanggalSelesai = document.getElementById('filter-tanggal-selesai').value;
@@ -906,7 +906,7 @@ function applyFilters() {
     if (status) params.append('status', status);
     if (ruangan) params.append('ruangan_id', ruangan);
     if (jenisPengaju) params.append('jenis_pengaju', jenisPengaju);
-    if (fakultas) params.append('fakultas', fakultas);
+    if (jurusan) params.append('jurusan', jurusan);
     if (namaPengaju) params.append('nama_pengaju', namaPengaju);
     if (tanggalMulai) params.append('tanggal_mulai', tanggalMulai);
     if (tanggalSelesai) params.append('tanggal_selesai', tanggalSelesai);
@@ -1015,7 +1015,7 @@ document.addEventListener('DOMContentLoaded', function() {
     document.getElementById('filter-status').value = urlParams.get('status') || '';
     document.getElementById('filter-ruangan').value = urlParams.get('ruangan_id') || '';
     document.getElementById('filter-jenis-pengaju').value = urlParams.get('jenis_pengaju') || '';
-    document.getElementById('filter-fakultas').value = urlParams.get('fakultas') || '';
+    document.getElementById('filter-jurusan').value = urlParams.get('jurusan') || '';
     document.getElementById('filter-nama-pengaju').value = urlParams.get('nama_pengaju') || '';
     document.getElementById('filter-tanggal-mulai').value = urlParams.get('tanggal_mulai') || '';
     document.getElementById('filter-tanggal-selesai').value = urlParams.get('tanggal_selesai') || '';
@@ -1043,7 +1043,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
     
-    // Add click animation to buttons
+    // Add click anisation to buttons
     document.querySelectorAll('button').forEach(button => {
         button.addEventListener('click', function() {
             this.style.transform = 'scale(0.98)';

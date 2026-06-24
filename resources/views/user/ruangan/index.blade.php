@@ -58,7 +58,7 @@
 
     <!-- Filter Section -->
     <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
-        <form method="GET" action="{{ route('user.ruangan.index') }}" class="space-y-4">
+        <form method="GET" action="{{ route('user.ruangan.index') }}" class="space-y-4" id="filterForm">
             <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-2">Status Ruangan</label>
@@ -103,6 +103,7 @@
                 <div class="flex-1">
                     <input type="text" 
                            name="search" 
+                           id="searchInput"
                            class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
                            placeholder="Cari ruangan (nama, kode, fasilitas, lokasi)..."
                            value="{{ request('search') }}">
@@ -117,10 +118,27 @@
         </form>
     </div>
 
+    <!-- Wishlist Navigation Link -->
+    <div class="mb-6 flex justify-end">
+        <a href="{{ route('user.wishlist.index') }}" class="bg-pink-500 hover:bg-pink-600 text-white px-4 py-2 rounded-lg font-semibold transition-colors flex items-center">
+            <i class="fas fa-heart mr-2"></i> Wishlist Saya
+            <span class="ml-2 bg-white text-pink-500 rounded-full px-2 py-0.5 text-xs wishlist-count" id="wishlistCount">
+                {{ $wishlistCount ?? 0 }}
+            </span>
+        </a>
+    </div>
+
     <!-- Ruangan Grid -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8" id="ruanganGrid">
         @forelse($ruangan as $room)
-        <div class="bg-white rounded-xl shadow-sm overflow-hidden hover:shadow-md transition-shadow">
+        <div class="bg-white rounded-xl shadow-sm overflow-hidden hover:shadow-md transition-shadow relative group" data-room-id="{{ $room->id }}">
+            <!-- Wishlist Button -->
+            <button class="wishlist-btn absolute top-4 right-4 z-10 bg-white rounded-full p-2 shadow-md hover:shadow-lg transition-all duration-200
+                           {{ (isset($room->is_wishlisted) && $room->is_wishlisted) ? 'bg-pink-500 text-white' : 'bg-white text-gray-400 hover:text-pink-500' }}"
+                    data-room-id="{{ $room->id }}">
+                <i class="fas fa-heart {{ (isset($room->is_wishlisted) && $room->is_wishlisted) ? 'text-white' : '' }}"></i>
+            </button>
+
             @if($room->gambar)
             <div class="h-48 overflow-hidden">
                 <img src="{{ asset('storage/' . $room->gambar) }}" 
@@ -145,7 +163,6 @@
                 </div>
 
                 <div class="space-y-3 mb-4">
-                    <!-- LOKASI - Ditambahkan di sini -->
                     @if($room->lokasi)
                     <div class="flex items-center text-gray-600">
                         <i class="fas fa-map-marker-alt mr-2 text-primary-600"></i>
@@ -239,4 +256,202 @@
         </div>
     </div>
 </div>
+
+<!-- JavaScript for Wishlist (Vanilla JS - No jQuery) -->
+@push('scripts')
+<script>
+    // Function to show notification
+    function showNotification(type, message) {
+        // Remove existing notification
+        var existingNotification = document.querySelector('.fixed.top-4.right-4');
+        if (existingNotification) {
+            existingNotification.remove();
+        }
+        
+        var notification = document.createElement('div');
+        notification.className = 'fixed top-4 right-4 z-50 px-6 py-3 rounded-lg shadow-lg text-white ' + 
+            (type === 'success' ? 'bg-green-500' : 'bg-red-500');
+        notification.style.animation = 'slideIn 0.3s ease-out';
+        notification.style.zIndex = '9999';
+        notification.innerHTML = '<div class="flex items-center">' +
+            '<i class="fas ' + (type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle') + ' mr-2"></i>' +
+            '<span>' + message + '</span>' +
+            '</div>';
+        
+        document.body.appendChild(notification);
+        
+        setTimeout(function() {
+            notification.style.opacity = '0';
+            notification.style.transition = 'opacity 0.3s';
+            setTimeout(function() {
+                if (notification.parentNode) {
+                    notification.parentNode.removeChild(notification);
+                }
+            }, 300);
+        }, 3000);
+    }
+    
+    // Function to update wishlist count
+    function updateWishlistCount() {
+        var countBadge = document.getElementById('wishlistCount');
+        if (!countBadge) return;
+        
+        fetch('{{ route("user.wishlist.count") }}', {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                'Accept': 'application/json'
+            },
+            credentials: 'same-origin'
+        })
+        .then(function(response) {
+            if (!response.ok) {
+                throw new Error('HTTP ' + response.status);
+            }
+            return response.json();
+        })
+        .then(function(data) {
+            if (data && typeof data.count !== 'undefined') {
+                countBadge.textContent = data.count;
+            }
+        })
+        .catch(function(error) {
+            console.error('Failed to update wishlist count:', error);
+        });
+    }
+    
+    // Toggle Wishlist Function
+    function toggleWishlist(button, roomId) {
+        // Disable button temporarily to prevent double click
+        button.disabled = true;
+        button.style.opacity = '0.7';
+        
+        fetch('{{ route("user.wishlist.toggle", "") }}/' + roomId, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                'Accept': 'application/json'
+            },
+            credentials: 'same-origin',
+            body: JSON.stringify({})
+        })
+        .then(function(response) {
+            // Check if response is JSON
+            var contentType = response.headers.get('content-type');
+            if (contentType && contentType.indexOf('application/json') !== -1) {
+                return response.json().then(function(data) {
+                    return { status: response.status, data: data };
+                });
+            } else {
+                // If not JSON, user might be redirected to login
+                if (response.redirected) {
+                    window.location.href = response.url;
+                    return Promise.reject(new Error('Redirected to login'));
+                }
+                return response.text().then(function(text) {
+                    throw new Error('Server returned HTML instead of JSON. Status: ' + response.status);
+                });
+            }
+        })
+        .then(function(result) {
+            button.disabled = false;
+            button.style.opacity = '1';
+            
+            if (result.status === 401) {
+                showNotification('error', 'Silakan login terlebih dahulu');
+                setTimeout(function() {
+                    window.location.href = '{{ route("login") }}';
+                }, 1500);
+                return;
+            }
+            
+            if (result.data && result.data.success) {
+                if (result.data.is_wishlisted) {
+                    button.classList.add('bg-pink-500', 'text-white');
+                    button.classList.remove('bg-white', 'text-gray-400');
+                    var icon = button.querySelector('i');
+                    if (icon) icon.classList.add('text-white');
+                    showNotification('success', result.data.message);
+                    updateWishlistCount();
+                } else {
+                    button.classList.remove('bg-pink-500', 'text-white');
+                    button.classList.add('bg-white', 'text-gray-400');
+                    var icon = button.querySelector('i');
+                    if (icon) icon.classList.remove('text-white');
+                    showNotification('success', result.data.message);
+                    updateWishlistCount();
+                }
+            } else if (result.data && !result.data.success) {
+                showNotification('error', result.data.message || 'Terjadi kesalahan');
+            } else {
+                showNotification('error', 'Terjadi kesalahan. Silakan coba lagi.');
+            }
+        })
+        .catch(function(error) {
+            button.disabled = false;
+            button.style.opacity = '1';
+            console.error('Error:', error);
+            
+            if (error.message === 'Redirected to login') {
+                showNotification('error', 'Sesi berakhir. Silakan login kembali.');
+                setTimeout(function() {
+                    window.location.href = '{{ route("login") }}';
+                }, 1500);
+            } else {
+                showNotification('error', 'Terjadi kesalahan koneksi. Silakan coba lagi.');
+            }
+        });
+    }
+    
+    // Initialize when DOM is ready
+    document.addEventListener('DOMContentLoaded', function() {
+        // Get all wishlist buttons
+        var wishlistButtons = document.querySelectorAll('.wishlist-btn');
+        
+        // Add click event to each button
+        wishlistButtons.forEach(function(button) {
+            button.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                
+                var roomId = this.getAttribute('data-room-id');
+                if (roomId) {
+                    toggleWishlist(this, roomId);
+                }
+            });
+        });
+        
+        // Initial wishlist count update
+        updateWishlistCount();
+    });
+</script>
+
+<style>
+    @keyframes slideIn {
+        from {
+            transform: translateX(100%);
+            opacity: 0;
+        }
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    }
+    
+    .wishlist-btn {
+        transition: all 0.2s ease;
+        cursor: pointer;
+    }
+    
+    .wishlist-btn:hover {
+        transform: scale(1.1);
+    }
+    
+    .wishlist-btn:active {
+        transform: scale(0.95);
+    }
+</style>
+@endpush
 @endsection

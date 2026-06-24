@@ -57,11 +57,56 @@ class Ruangan extends Model
         return $classes[$status] ?? 'bg-gray-100 text-gray-800';
     }
 
-    // Relationship
+    // ========== RELATIONSHIPS ==========
+    
     public function peminjaman()
     {
         return $this->hasMany(PeminjamanRuangan::class);
     }
+    
+    /**
+     * Relasi ke tabel wishlists
+     * 
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
+    public function wishlists()
+    {
+        return $this->hasMany(Wishlist::class);
+    }
+    
+    /**
+     * User yang mem-wishlist ruangan ini
+     * 
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany
+     */
+    public function wishlistedByUsers()
+    {
+        return $this->belongsToMany(User::class, 'wishlists', 'ruangan_id', 'user_id')
+                    ->withTimestamps();
+    }
+    
+    /**
+     * Cek apakah ruangan ini di-wishlist oleh user tertentu
+     * 
+     * @param int $userId
+     * @return bool
+     */
+    public function isWishlistedBy($userId)
+    {
+        return $this->wishlists()->where('user_id', $userId)->exists();
+    }
+    
+    /**
+     * Hitung jumlah user yang mem-wishlist ruangan ini
+     * 
+     * @return int
+     */
+    public function getWishlistCountAttribute()
+    {
+        return $this->wishlists()->count();
+    }
+    
+    // ====================================
     
     // Scope untuk status
     public function scopeTersedia($query)
@@ -94,7 +139,48 @@ class Ruangan extends Model
             ->get();
     }
     
-    // Method untuk cek apakah ruangan tersedia pada waktu tertentu
+    /**
+     * ========== METHOD CEK KETERSEDIAAN RUANGAN ==========
+     * Method ini digunakan untuk mengecek apakah ruangan tersedia 
+     * pada tanggal dan jam tertentu
+     * 
+     * @param string $tanggal (format Y-m-d)
+     * @param string $jamMulai (format H:i)
+     * @param string $jamSelesai (format H:i)
+     * @return bool
+     */
+    public function isAvailable($tanggal, $jamMulai, $jamSelesai)
+    {
+        // Jika status maintenance atau dipakai, langsung false
+        if (in_array($this->status, [self::STATUS_MAINTENANCE, self::STATUS_DIPAKAI])) {
+            return false;
+        }
+        
+        // Cek apakah ada peminjaman disetujui yang overlap waktu
+        $conflict = PeminjamanRuangan::where('ruangan_id', $this->id)
+            ->where('status', 'disetujui')
+            ->whereDate('tanggal', $tanggal)
+            ->where(function($query) use ($jamMulai, $jamSelesai) {
+                $query->where(function($q) use ($jamMulai, $jamSelesai) {
+                    $q->where('jam_mulai', '<', $jamSelesai)
+                      ->where('jam_selesai', '>', $jamMulai);
+                });
+            })
+            ->exists();
+        
+        return !$conflict;
+    }
+    
+    /**
+     * Method untuk cek apakah ruangan tersedia untuk rentang tanggal
+     * 
+     * @param string $tanggalMulai (format Y-m-d)
+     * @param string $tanggalSelesai (format Y-m-d)
+     * @param string $jamMulai (format H:i)
+     * @param string $jamSelesai (format H:i)
+     * @param int|null $excludePeminjamanId
+     * @return bool
+     */
     public function isAvailableForTime($tanggalMulai, $tanggalSelesai, $jamMulai, $jamSelesai, $excludePeminjamanId = null)
     {
         // Jika status maintenance atau dipakai, langsung false
@@ -143,8 +229,6 @@ class Ruangan extends Model
         
         return $query->get();
     }
-    
-    // ============ TAMBAHKAN METHOD BARU DI SINI ============
     
     /**
      * Get usage statistics for this room

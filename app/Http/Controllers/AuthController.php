@@ -136,12 +136,13 @@ class AuthController extends Controller
      * Handle User Registration - Dengan Validasi:
      * - username: UNIQUE, HANYA HURUF DAN ANGKA, WAJIB MENGANDUNG ANGKA
      * - email: UNIQUE (tidak boleh sama)
-     * - no_telepon: UNIQUE (tidak boleh sama)
+     * - no_telepon: WAJIB, UNIQUE (tidak boleh sama)
      * - name: BOLEH SAMA (tidak perlu unique)
+     * - jenis_pengaju: TIDAK DIWAJIBKAN (nullable/opsional)
      */
     public function register(Request $request)
     {
-        // Validasi lengkap - name TIDAK UNIQUE
+        // Validasi lengkap - jenis_pengaju TIDAK DIWAJIBKAN
         $validator = Validator::make($request->all(), [
             'username' => [
                 'required',
@@ -154,8 +155,9 @@ class AuthController extends Controller
             ],
             'name' => 'required|string|max:255', // TIDAK UNIQUE - boleh sama dengan user lain
             'email' => 'required|email|max:255|unique:users,email',
-            'no_telepon' => 'required|string|max:255|unique:users,no_telepon',
+            'no_telepon' => 'required|string|min:10|max:15|unique:users,no_telepon',
             'password' => 'required|string|min:6|confirmed',
+            'jenis_pengaju' => 'nullable|in:siswa,guru,staf', // ✅ TIDAK DIWAJIBKAN (nullable)
         ], [
             // Username validation messages
             'username.required' => 'Username wajib diisi',
@@ -176,13 +178,17 @@ class AuthController extends Controller
             
             // Phone validation messages
             'no_telepon.required' => 'Nomor telepon wajib diisi',
-            'no_telepon.max' => 'Nomor telepon maksimal 255 karakter',
+            'no_telepon.min' => 'Nomor telepon minimal 10 digit',
+            'no_telepon.max' => 'Nomor telepon maksimal 15 digit',
             'no_telepon.unique' => 'Nomor telepon sudah digunakan, silakan gunakan nomor lain',
             
             // Password validation messages
             'password.required' => 'Password wajib diisi',
             'password.min' => 'Password minimal 6 karakter',
             'password.confirmed' => 'Konfirmasi password tidak cocok',
+            
+            // Jenis Pengaju validation (TIDAK DIWAJIBKAN)
+            'jenis_pengaju.in' => 'Jenis pengaju tidak valid',
         ]);
 
         if ($validator->fails()) {
@@ -192,19 +198,19 @@ class AuthController extends Controller
         }
 
         try {
-            // Buat user dengan semua field
+            // Buat user dengan semua field (jenis_pengaju bisa null)
             $user = User::create([
-                'username' => strtolower($request->username), // Simpan dalam lowercase
+                'username' => strtolower($request->username),
                 'name' => $request->name,
                 'email' => strtolower($request->email),
                 'no_telepon' => $request->no_telepon,
                 'password' => Hash::make($request->password),
-                'role' => 'user',           // Default role
-                'status' => 'active',        // Default status (AKTIF)
-                'jenis_pengaju' => null,
-                'nim_nip' => null,
-                'fakultas' => null,
-                'prodi' => null,
+                'role' => 'user',
+                'status' => 'active',
+                'jenis_pengaju' => $request->jenis_pengaju, // BISA NULL (opsional)
+                'nis_nip' => null,
+                'jurusan' => null,
+                'kelas' => null,
                 'foto' => null,
             ]);
 
@@ -215,13 +221,13 @@ class AuthController extends Controller
                 'name' => $user->name,
                 'email' => $user->email,
                 'no_telepon' => $user->no_telepon,
+                'jenis_pengaju' => $user->jenis_pengaju ?? 'Tidak diisi',
                 'status' => $user->status,
                 'time' => now()
             ]);
 
-            // ==================== CATAT KE LOG ACTIVITY DENGAN DATA LENGKAP ====================
+            // Catat ke Log Activity
             $this->logRegistrationActivity($user, $request);
-            // =================================================================================
 
             // Registrasi berhasil, redirect ke halaman login dengan pesan sukses
             return redirect()->route('login')
@@ -233,16 +239,14 @@ class AuthController extends Controller
                 ]);
 
         } catch (\Illuminate\Database\QueryException $e) {
-            // Tangkap error database
             $errorCode = $e->errorInfo[1] ?? null;
             
-            if ($errorCode == 1062) { // Duplicate entry
+            if ($errorCode == 1062) {
                 return redirect()->back()
                     ->withErrors(['error' => 'Username, email, atau nomor telepon sudah terdaftar.'])
                     ->withInput();
             }
             
-            // Log error untuk debugging
             \Log::error('Registration error: ' . $e->getMessage());
             
             return redirect()->back()
@@ -250,7 +254,6 @@ class AuthController extends Controller
                 ->withInput();
             
         } catch (\Exception $e) {
-            // Log error untuk debugging
             \Log::error('Registration error: ' . $e->getMessage());
             
             return redirect()->back()
@@ -264,11 +267,9 @@ class AuthController extends Controller
      */
     public function logout(Request $request)
     {
-        // Log user sebelum logout (untuk audit)
         if (Auth::check()) {
             $user = Auth::user();
             
-            // Simpan ke LogActivity
             try {
                 LogActivity::create([
                     'user_id' => $user->id,
@@ -291,19 +292,11 @@ class AuthController extends Controller
             ]);
         }
         
-        // Logout user
         Auth::logout();
-        
-        // HAPUS SEMUA SESSION
         $request->session()->flush();
-        
-        // INVALIDATE SESSION
         $request->session()->invalidate();
-        
-        // REGENERATE CSRF TOKEN
         $request->session()->regenerateToken();
         
-        // HAPUS SEMUA COOKIE
         $cookies = [
             'XSRF-TOKEN',
             'laravel_session',
@@ -314,7 +307,6 @@ class AuthController extends Controller
             Cookie::queue(Cookie::forget($cookie));
         }
         
-        // LANGSUNG REDIRECT KE HOME DENGAN HEADER ANTI-CACHE
         return redirect('/')
             ->withHeaders([
                 'Cache-Control' => 'no-cache, no-store, must-revalidate, max-age=0, pre-check=0, post-check=0',
@@ -331,7 +323,6 @@ class AuthController extends Controller
     {
         $user = Auth::user();
         
-        // Log redirect untuk debugging
         \Log::info('Redirecting user:', [
             'id' => $user->id,
             'username' => $user->username,
@@ -377,7 +368,9 @@ class AuthController extends Controller
                     'role' => $user->role,
                     'status' => $user->status,
                     'no_telepon' => $user->no_telepon,
-                    'nim_nip' => $user->nim_nip,
+                    'nis_nip' => $user->nis_nip,
+                    'jurusan' => $user->jurusan,
+                    'kelas' => $user->kelas,
                     'jenis_pengaju' => $user->jenis_pengaju,
                     'foto' => $user->foto,
                 ]
@@ -391,14 +384,20 @@ class AuthController extends Controller
     }
     
     /**
-     * Cek ketersediaan username (AJAX) - untuk register
-     * HANYA HURUF DAN ANGKA, WAJIB MENGANDUNG ANGKA
+     * Cek ketersediaan username (AJAX)
      */
     public function checkUsername(Request $request)
     {
         $username = $request->input('username');
         
-        // Validasi format username harus hanya huruf dan angka
+        if (empty($username)) {
+            return response()->json([
+                'exists' => false,
+                'available' => false,
+                'message' => 'Username tidak boleh kosong'
+            ]);
+        }
+        
         if (!preg_match('/^[a-zA-Z0-9]+$/', $username)) {
             return response()->json([
                 'exists' => false,
@@ -407,7 +406,6 @@ class AuthController extends Controller
             ]);
         }
         
-        // Validasi WAJIB mengandung angka
         if (!preg_match('/[0-9]/', $username)) {
             return response()->json([
                 'exists' => false,
@@ -434,11 +432,20 @@ class AuthController extends Controller
     }
     
     /**
-     * Cek ketersediaan email (AJAX) - untuk register
+     * Cek ketersediaan email (AJAX)
      */
     public function checkEmail(Request $request)
     {
         $email = $request->input('email');
+        
+        if (empty($email)) {
+            return response()->json([
+                'exists' => false,
+                'available' => false,
+                'message' => 'Email tidak boleh kosong'
+            ]);
+        }
+        
         $exists = User::where('email', $email)->exists();
         
         return response()->json([
@@ -449,11 +456,28 @@ class AuthController extends Controller
     }
     
     /**
-     * Cek ketersediaan nomor telepon (AJAX) - untuk register
+     * Cek ketersediaan nomor telepon (AJAX)
      */
     public function checkPhone(Request $request)
     {
         $no_telepon = $request->input('no_telepon');
+        
+        if (empty($no_telepon)) {
+            return response()->json([
+                'exists' => false,
+                'available' => false,
+                'message' => 'Nomor telepon tidak boleh kosong'
+            ]);
+        }
+        
+        if (strlen($no_telepon) < 10) {
+            return response()->json([
+                'exists' => false,
+                'available' => false,
+                'message' => 'Nomor telepon minimal 10 digit'
+            ]);
+        }
+        
         $exists = User::where('no_telepon', $no_telepon)->exists();
         
         return response()->json([
@@ -468,7 +492,6 @@ class AuthController extends Controller
      */
     public function checkName(Request $request)
     {
-        // Nama boleh sama, jadi selalu tersedia
         return response()->json([
             'exists' => false,
             'available' => true,
@@ -496,36 +519,28 @@ class AuthController extends Controller
     
     // ==================== LOG ACTIVITY METHODS ====================
 
-    /**
-     * Catat aktivitas registrasi ke LogActivity dengan data LENGKAP
-     * 
-     * @param User $user
-     * @param Request $request
-     */
     private function logRegistrationActivity($user, $request)
     {
         try {
-            // AMBIL DATA LENGKAP DARI FORM REGISTER (bukan dari database)
-            $inputData = $request->only(['username', 'name', 'email', 'no_telepon']);
+            $inputData = $request->only(['username', 'name', 'email', 'no_telepon', 'jenis_pengaju']);
             
-            // Format deskripsi dengan data LENGKAP dan JELAS
             $description = "========================================\n";
             $description .= "📝 REGISTRASI USER BARU\n";
             $description .= "========================================\n";
-            $description .= "🆔 Username    : " . ($user->username ?? $inputData['username'] ?? '-') . "\n";
-            $description .= "👤 Nama Lengkap: " . ($user->name ?? $inputData['name'] ?? '-') . "\n";
-            $description .= "📧 Email       : " . ($user->email ?? $inputData['email'] ?? '-') . "\n";
-            $description .= "📱 No. Telepon : " . ($user->no_telepon ?? $inputData['no_telepon'] ?? '-') . "\n";
-            $description .= "👔 Role        : " . ($user->role ?? 'user') . "\n";
-            $description .= "🔒 Status      : " . ($user->status ?? 'active') . "\n";
-            $description .= "🆔 User ID     : " . ($user->id ?? '-') . "\n";
-            $description .= "⏰ Waktu       : " . now()->format('d-m-Y H:i:s') . "\n";
-            $description .= "🌐 IP Address  : " . $request->ip() . "\n";
+            $description .= "🆔 Username      : " . ($user->username ?? $inputData['username'] ?? '-') . "\n";
+            $description .= "👤 Nama Lengkap  : " . ($user->name ?? $inputData['name'] ?? '-') . "\n";
+            $description .= "📧 Email         : " . ($user->email ?? $inputData['email'] ?? '-') . "\n";
+            $description .= "📱 No. Telepon   : " . ($user->no_telepon ?? $inputData['no_telepon'] ?? '-') . "\n";
+            $description .= "👔 Jenis Pengaju : " . ($user->jenis_pengaju ?? $inputData['jenis_pengaju'] ?? 'Tidak diisi') . "\n";
+            $description .= "👔 Role          : " . ($user->role ?? 'user') . "\n";
+            $description .= "🔒 Status        : " . ($user->status ?? 'active') . "\n";
+            $description .= "🆔 User ID       : " . ($user->id ?? '-') . "\n";
+            $description .= "⏰ Waktu         : " . now()->format('d-m-Y H:i:s') . "\n";
+            $description .= "🌐 IP Address    : " . $request->ip() . "\n";
             $description .= "========================================";
             
-            // Simpan ke LogActivity
             $log = LogActivity::create([
-                'user_id' => null, // Registrasi oleh guest
+                'user_id' => null,
                 'tipe' => 'create',
                 'aktivitas' => 'REGISTER - User Baru',
                 'deskripsi' => $description,
@@ -533,7 +548,6 @@ class AuthController extends Controller
                 'user_agent' => $request->userAgent()
             ]);
             
-            // Log success untuk debugging
             \Log::info('Registration activity saved to LogActivity:', [
                 'log_id' => $log->id,
                 'username' => $user->username,
@@ -542,7 +556,6 @@ class AuthController extends Controller
             ]);
             
         } catch (\Exception $e) {
-            // Log error tapi jangan ganggu proses registrasi
             \Log::error('Failed to log registration activity: ' . $e->getMessage());
         }
     }

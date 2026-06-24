@@ -4,10 +4,13 @@ namespace App\Http\Controllers\User;
 
 use App\Http\Controllers\Controller;
 use App\Models\PeminjamanRuangan;
+use App\Models\PeminjamanAlat;
 use App\Models\Ruangan;
+use App\Models\Alat;
 use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Cache;
 
 class DashboardController extends Controller
 {
@@ -24,112 +27,201 @@ class DashboardController extends Controller
         $nowTime = Carbon::now('Asia/Jakarta')->format('H:i:s');
         $now = Carbon::now('Asia/Jakarta');
         
-        // Debug tanggal
-        Log::info('Dashboard User - Tanggal Debug:', [
-            'user_id' => $userId,
-            'today_system' => $today,
-            'now_time' => $nowTime,
-            'now_full' => $now,
-            'timezone' => config('app.timezone'),
-            'php_timezone' => date_default_timezone_get()
-        ]);
+        // Gunakan cache agar data stabil (60 detik)
+        $cacheKey = "user_dashboard_{$userId}";
         
-        // Stats untuk peminjaman ruangan
-        $activeBookings = PeminjamanRuangan::where('user_id', $userId)
-            ->where('status', 'disetujui')
-            ->whereDate('tanggal', '>=', $today)
-            ->count();
-        
-        $pendingBookings = PeminjamanRuangan::where('user_id', $userId)
-            ->where('status', 'menunggu')
-            ->count();
-        
-        $totalBookings = PeminjamanRuangan::where('user_id', $userId)->count();
-        
-        // Debug: cek data peminjaman
-        $debugBookings = PeminjamanRuangan::where('user_id', $userId)
-            ->whereDate('tanggal', $today)
-            ->get(['id', 'ruangan_id', 'tanggal', 'jam_mulai', 'jam_selesai', 'status']);
+        $stats = Cache::remember($cacheKey, 60, function() use ($userId, $today, $nowTime) {
             
-        Log::info('Peminjaman hari ini untuk user ' . $userId . ':', [
-            'count' => $debugBookings->count(),
-            'data' => $debugBookings->toArray()
-        ]);
+            // ========== PEMINJAMAN RUANGAN ==========
+            // ACTIVE: Sedang berlangsung saat ini
+            $activeBookingsRuangan = PeminjamanRuangan::where('user_id', $userId)
+                ->where('status', 'disetujui')
+                ->whereDate('tanggal', $today)
+                ->whereTime('jam_mulai', '<=', $nowTime)
+                ->whereTime('jam_selesai', '>=', $nowTime)
+                ->count();
+            
+            // Peminjaman ruangan menunggu konfirmasi
+            $pendingBookingsRuangan = PeminjamanRuangan::where('user_id', $userId)
+                ->where('status', 'menunggu')
+                ->count();
+            
+            // Total peminjaman ruangan
+            $totalBookingsRuangan = PeminjamanRuangan::where('user_id', $userId)->count();
+            
+            // ========== PEMINJAMAN ALAT ==========
+            // ACTIVE: Sedang berlangsung
+            $activeBookingsAlat = PeminjamanAlat::where('user_id', $userId)
+                ->where('status', 'disetujui')
+                ->whereDate('tanggal_mulai', '<=', $today)
+                ->whereDate('tanggal_selesai', '>=', $today)
+                ->count();
+            
+            // Peminjaman alat menunggu konfirmasi
+            $pendingBookingsAlat = PeminjamanAlat::where('user_id', $userId)
+                ->where('status', 'menunggu')
+                ->count();
+            
+            // Total peminjaman alat
+            $totalBookingsAlat = PeminjamanAlat::where('user_id', $userId)->count();
+            
+            return [
+                'activeBookingsRuangan' => $activeBookingsRuangan,
+                'pendingBookingsRuangan' => $pendingBookingsRuangan,
+                'totalBookingsRuangan' => $totalBookingsRuangan,
+                'activeBookingsAlat' => $activeBookingsAlat,
+                'pendingBookingsAlat' => $pendingBookingsAlat,
+                'totalBookingsAlat' => $totalBookingsAlat,
+            ];
+        });
         
-        // Aktivitas terbaru (hanya peminjaman ruangan) - 5 terbaru
-        $recentActivities = PeminjamanRuangan::with('ruangan')
+        // Extract stats from cache
+        $activeBookingsRuangan = $stats['activeBookingsRuangan'];
+        $pendingBookingsRuangan = $stats['pendingBookingsRuangan'];
+        $totalBookingsRuangan = $stats['totalBookingsRuangan'];
+        $activeBookingsAlat = $stats['activeBookingsAlat'];
+        $pendingBookingsAlat = $stats['pendingBookingsAlat'];
+        $totalBookingsAlat = $stats['totalBookingsAlat'];
+        
+        // ========== TOTAL KESELURUHAN ==========
+        $activeBookings = $activeBookingsRuangan + $activeBookingsAlat;
+        $pendingBookings = $pendingBookingsRuangan + $pendingBookingsAlat;
+        $totalBookings = $totalBookingsRuangan + $totalBookingsAlat;
+        
+        // ========== AKTIVITAS TERBARU (Gabungan) ==========
+        // Aktivitas peminjaman ruangan
+        $recentRuangan = PeminjamanRuangan::with('ruangan')
             ->where('user_id', $userId)
             ->orderBy('created_at', 'desc')
             ->limit(5)
-            ->get();
+            ->get()
+            ->map(function($item) {
+                $item->tipe = 'ruangan';
+                $item->nama_item = $item->ruangan->nama_ruangan ?? 'Ruangan';
+                $item->kode_item = $item->ruangan->kode_ruangan ?? '-';
+                $item->status_label = $this->getStatusLabel($item->status);
+                $item->tanggal_acara = $item->tanggal;
+                $item->waktu_mulai = $item->jam_mulai;
+                $item->waktu_selesai = $item->jam_selesai;
+                $item->acara = $item->acara ?? 'Peminjaman Ruangan';
+                $item->jumlah_peserta = $item->jumlah_peserta ?? 0;
+                $item->jumlah = $item->jumlah_peserta ?? 0;
+                return $item;
+            });
         
-        // Peminjaman mendatang (yang status disetujui atau menunggu)
-        $upcomingBookings = PeminjamanRuangan::with('ruangan')
+        // Aktivitas peminjaman alat
+        $recentAlat = PeminjamanAlat::with('alat')
+            ->where('user_id', $userId)
+            ->orderBy('created_at', 'desc')
+            ->limit(5)
+            ->get()
+            ->map(function($item) {
+                $item->tipe = 'alat';
+                $item->nama_item = $item->alat->nama_alat ?? 'Alat';
+                $item->kode_item = $item->alat->kode_alat ?? '-';
+                $item->status_label = $this->getStatusLabel($item->status);
+                $item->acara = $item->acara ?? ('Peminjaman ' . ($item->alat->nama_alat ?? 'Alat'));
+                $item->jumlah_peserta = $item->jumlah;
+                $item->jumlah = $item->jumlah;
+                $item->tanggal_acara = $item->tanggal_mulai;
+                $item->waktu_mulai = Carbon::parse($item->tanggal_mulai)->format('H:i');
+                $item->waktu_selesai = Carbon::parse($item->tanggal_selesai)->format('H:i');
+                return $item;
+            });
+        
+        // Gabungkan dan urutkan
+        $recentActivities = $recentRuangan->concat($recentAlat)
+            ->sortByDesc('created_at')
+            ->take(5)
+            ->values();
+        
+        // ========== PEMINJAMAN MENDATANG (Gabungan) ==========
+        // Peminjaman ruangan mendatang
+        $upcomingRuangan = PeminjamanRuangan::with('ruangan')
             ->where('user_id', $userId)
             ->whereIn('status', ['disetujui', 'menunggu'])
-            ->whereDate('tanggal', '>=', $today)
+            ->where(function($query) use ($today, $nowTime) {
+                $query->whereDate('tanggal', '>', $today)
+                      ->orWhere(function($q) use ($today, $nowTime) {
+                          $q->whereDate('tanggal', $today)
+                            ->whereTime('jam_mulai', '>', $nowTime);
+                      });
+            })
             ->orderBy('tanggal', 'asc')
             ->orderBy('jam_mulai', 'asc')
             ->limit(5)
-            ->get();
+            ->get()
+            ->map(function($item) {
+                $item->tipe = 'ruangan';
+                $item->nama_item = $item->ruangan->nama_ruangan ?? 'Ruangan';
+                $item->kode_item = $item->ruangan->kode_ruangan ?? '-';
+                $item->status_label = $this->getStatusLabel($item->status);
+                $item->tanggal_acara = $item->tanggal;
+                $item->waktu_mulai = $item->jam_mulai;
+                $item->waktu_selesai = $item->jam_selesai;
+                $item->jumlah = $item->jumlah_peserta;
+                $item->jumlah_peserta = $item->jumlah_peserta;
+                $item->acara = $item->acara ?? 'Peminjaman Ruangan';
+                return $item;
+            });
         
-        // Debug: cek peminjaman mendatang
-        Log::info('Peminjaman mendatang untuk user ' . $userId . ':', [
-            'count' => $upcomingBookings->count(),
-            'data' => $upcomingBookings->pluck('tanggal', 'acara')
-        ]);
+        // Peminjaman alat mendatang
+        $upcomingAlat = PeminjamanAlat::with('alat')
+            ->where('user_id', $userId)
+            ->whereIn('status', ['disetujui', 'menunggu'])
+            ->whereDate('tanggal_mulai', '>', $today)
+            ->orderBy('tanggal_mulai', 'asc')
+            ->limit(5)
+            ->get()
+            ->map(function($item) {
+                $item->tipe = 'alat';
+                $item->nama_item = $item->alat->nama_alat ?? 'Alat';
+                $item->kode_item = $item->alat->kode_alat ?? '-';
+                $item->status_label = $this->getStatusLabel($item->status);
+                $item->acara = $item->acara ?? ('Peminjaman ' . ($item->alat->nama_alat ?? 'Alat'));
+                $item->tanggal_acara = $item->tanggal_mulai;
+                $item->waktu_mulai = Carbon::parse($item->tanggal_mulai)->format('H:i');
+                $item->waktu_selesai = Carbon::parse($item->tanggal_selesai)->format('H:i');
+                $item->jumlah_peserta = $item->jumlah;
+                $item->jumlah = $item->jumlah;
+                return $item;
+            });
         
-        // Ambil semua ruangan
+        // Gabungkan dan urutkan
+        $upcomingBookings = $upcomingRuangan->concat($upcomingAlat)
+            ->sortBy('tanggal_acara')
+            ->take(5)
+            ->values();
+        
+        // ========== STATUS RUANGAN ==========
         $rooms = Ruangan::all();
         $roomsStatus = [];
         
-        // Debug: cek semua ruangan
-        Log::info('Data ruangan:', [
-            'total_ruangan' => $rooms->count(),
-            'ruangan_list' => $rooms->pluck('nama_ruangan', 'status')->toArray()
-        ]);
-        
-        // Cek status setiap ruangan untuk hari ini
         foreach ($rooms as $room) {
-            // Debug query untuk ruangan ini
-            $query = PeminjamanRuangan::with('user')
+            // Cek peminjaman saat ini
+            $currentBooking = PeminjamanRuangan::with('user')
                 ->where('ruangan_id', $room->id)
                 ->whereDate('tanggal', $today)
-                ->where('status', 'disetujui');
-                
-            $currentQuery = clone $query;
-            $currentQuery->where(function($q) use ($nowTime) {
-                $q->whereTime('jam_mulai', '<=', $nowTime)
-                  ->whereTime('jam_selesai', '>=', $nowTime);
-            });
+                ->where('status', 'disetujui')
+                ->where(function($q) use ($nowTime) {
+                    $q->whereTime('jam_mulai', '<=', $nowTime)
+                      ->whereTime('jam_selesai', '>=', $nowTime);
+                })
+                ->first();
             
-            $currentBooking = $currentQuery->first();
-            
-            $upcomingQuery = clone $query;
-            $upcomingQuery->whereTime('jam_mulai', '>', $nowTime)
-                ->orderBy('jam_mulai', 'asc');
-                
-            $upcomingToday = $upcomingQuery->first();
-            
-            // Debug: cek peminjaman untuk ruangan ini
-            $allBookingsToday = PeminjamanRuangan::where('ruangan_id', $room->id)
+            // Cek peminjaman mendatang hari ini
+            $upcomingToday = PeminjamanRuangan::with('user')
+                ->where('ruangan_id', $room->id)
                 ->whereDate('tanggal', $today)
-                ->get(['id', 'acara', 'jam_mulai', 'jam_selesai', 'status']);
-                
-            Log::info('Peminjaman untuk ruangan ' . $room->nama_ruangan . ' hari ini:', [
-                'room_id' => $room->id,
-                'today' => $today,
-                'current_booking' => $currentBooking ? $currentBooking->id : null,
-                'upcoming_booking' => $upcomingToday ? $upcomingToday->id : null,
-                'all_bookings_count' => $allBookingsToday->count(),
-                'all_bookings' => $allBookingsToday->toArray()
-            ]);
+                ->where('status', 'disetujui')
+                ->whereTime('jam_mulai', '>', $nowTime)
+                ->orderBy('jam_mulai', 'asc')
+                ->first();
             
-            // Tentukan status berdasarkan database dan peminjaman saat ini
+            // Tentukan status display
             $statusDisplay = $room->status;
             $bookingInfo = null;
             
-            // Override status jika ada peminjaman aktif sekarang
             if ($currentBooking) {
                 $statusDisplay = 'dipinjam';
                 $bookingInfo = [
@@ -140,7 +232,6 @@ class DashboardController extends Controller
                     'jumlah_peserta' => $currentBooking->jumlah_peserta
                 ];
             } elseif ($upcomingToday && $room->status == 'tersedia') {
-                // Jika ruangan tersedia tapi ada jadwal peminjaman nanti
                 $statusDisplay = 'akan_dipinjam';
                 $bookingInfo = [
                     'peminjam' => $upcomingToday->nama_pengaju ?? $upcomingToday->user->name ?? 'Pengguna',
@@ -162,46 +253,52 @@ class DashboardController extends Controller
                 'gambar' => $room->gambar,
                 'status_db' => $room->status,
                 'status_display' => $statusDisplay,
-                'current_booking' => $bookingInfo,
-                'debug_info' => [
-                    'today' => $today,
-                    'now_time' => $nowTime,
-                    'has_current_booking' => !is_null($currentBooking),
-                    'has_upcoming_booking' => !is_null($upcomingToday)
-                ]
+                'current_booking' => $bookingInfo
             ];
         }
         
-        // Debug akhir
-        Log::info('Dashboard data summary:', [
-            'active_bookings' => $activeBookings,
-            'pending_bookings' => $pendingBookings,
-            'total_bookings' => $totalBookings,
-            'recent_activities_count' => $recentActivities->count(),
-            'upcoming_bookings_count' => $upcomingBookings->count(),
-            'rooms_status_count' => count($roomsStatus),
-            'today' => $today,
-            'now_time' => $nowTime
-        ]);
-        
         return view('user.dashboard', compact(
             'activeBookings',
-            'pendingBookings', 
+            'pendingBookings',
             'totalBookings',
+            'activeBookingsRuangan',
+            'pendingBookingsRuangan',
+            'totalBookingsRuangan',
+            'activeBookingsAlat',
+            'pendingBookingsAlat',
+            'totalBookingsAlat',
             'recentActivities',
             'upcomingBookings',
             'roomsStatus',
-            'today' // tambahkan untuk debug di view
+            'today'
         ));
+    }
+    
+    private function getStatusLabel($status)
+    {
+        $labels = [
+            'menunggu' => 'Menunggu Konfirmasi',
+            'disetujui' => 'Disetujui',
+            'ditolak' => 'Ditolak',
+            'dibatalkan' => 'Dibatalkan',
+            'selesai' => 'Selesai'
+        ];
+        
+        return $labels[$status] ?? ucfirst($status);
     }
     
     private function formatTime($time)
     {
+        if (empty($time)) {
+            return '-';
+        }
+        
         if (is_string($time)) {
             return substr($time, 0, 5);
         } elseif ($time instanceof \DateTime) {
             return $time->format('H:i');
         }
+        
         return $time;
     }
 }

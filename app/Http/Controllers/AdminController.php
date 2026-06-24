@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Models\Ruangan;
 use App\Models\LogActivity;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -67,7 +68,7 @@ class AdminController extends Controller
                   ->orWhere('username', 'like', "%{$search}%")
                   ->orWhere('email', 'like', "%{$search}%")
                   ->orWhere('no_telepon', 'like', "%{$search}%")
-                  ->orWhere('nim_nip', 'like', "%{$search}%");
+                  ->orWhere('nis_nip', 'like', "%{$search}%");
             });
         }
         
@@ -110,13 +111,13 @@ class AdminController extends Controller
                     'username' => $user->username,
                     'name' => $user->name,
                     'email' => $user->email,
-                    'nim_nip' => $user->nim_nip,
+                    'nis_nip' => $user->nis_nip,
                     'no_telepon' => $user->no_telepon,
                     'role' => $user->role,
                     'status' => $user->status,
                     'jenis_pengaju' => $user->jenis_pengaju,
-                    'fakultas' => $user->fakultas,
-                    'prodi' => $user->prodi,
+                    'jurusan' => $user->jurusan,
+                    'kelas' => $user->kelas,
                     'created_at' => $user->created_at,
                     'updated_at' => $user->updated_at,
                     'last_login_at' => $user->last_login_at,
@@ -131,17 +132,18 @@ class AdminController extends Controller
     }
 
     /**
-     * Store new user - DENGAN VALIDASI USERNAME HARUS HURUF DAN ANGKA
+     * Store new user - DIPERBAIKI
      */
     public function storeUser(Request $request)
     {
-        $validator = Validator::make($request->all(), [
+        // Validasi dasar
+        $rules = [
             'username' => [
                 'required',
                 'string',
                 'min:3',
                 'max:50',
-                'regex:/^(?=.*[A-Za-z])(?=.*\d)[A-Za-z0-9]+$/', // HARUS mengandung huruf DAN angka
+                'regex:/^(?=.*[A-Za-z])(?=.*\d)[A-Za-z0-9]+$/',
                 'unique:users,username',
             ],
             'name' => 'required|string|max:255',
@@ -149,11 +151,17 @@ class AdminController extends Controller
             'password' => 'required|min:6|confirmed',
             'role' => 'required|in:user,pegawai,admin',
             'no_telepon' => 'nullable|string|max:15',
-            'nim_nip' => 'nullable|string|max:50',
-            'jenis_pengaju' => 'nullable|in:mahasiswa,dosen,staff',
-            'fakultas' => 'nullable|string|max:255',
-            'prodi' => 'nullable|string|max:255',
-        ], [
+            'nis_nip' => 'nullable|string|max:50',
+        ];
+        
+        // PERBAIKAN: Hanya tambahkan validasi untuk field user jika role = user
+        if ($request->role == 'user') {
+            $rules['jenis_pengaju'] = 'nullable|in:siswa,guru,staf';
+            $rules['jurusan'] = 'nullable|in:RPL,MPLB,TKR,Perhotelan';
+            $rules['kelas'] = 'nullable|in:10,11,12';
+        }
+
+        $validator = Validator::make($request->all(), $rules, [
             'username.regex' => 'Username harus mengandung HURUF dan ANGKA (contoh: john123, admin2024)',
             'username.unique' => 'Username sudah digunakan, silakan pilih username lain',
             'username.min' => 'Username minimal 3 karakter',
@@ -175,6 +183,7 @@ class AdminController extends Controller
         }
 
         try {
+            // Data dasar
             $data = [
                 'username' => $request->username,
                 'name' => $request->name,
@@ -182,19 +191,18 @@ class AdminController extends Controller
                 'password' => Hash::make($request->password),
                 'role' => $request->role,
                 'no_telepon' => $request->no_telepon,
-                'nim_nip' => $request->nim_nip,
+                'nis_nip' => $request->nis_nip,
                 'status' => 'active',
+                'jenis_pengaju' => null,
+                'jurusan' => null,
+                'kelas' => null,
             ];
 
-            // Jika role user, tambahkan field khusus user
+            // PERBAIKAN: Jika role user, tambahkan field khusus user
             if ($request->role === 'user') {
-                $data['jenis_pengaju'] = $request->jenis_pengaju ?? 'mahasiswa';
-                $data['fakultas'] = $request->fakultas ?? null;
-                $data['prodi'] = $request->prodi ?? null;
-            } else {
-                $data['jenis_pengaju'] = null;
-                $data['fakultas'] = null;
-                $data['prodi'] = null;
+                $data['jenis_pengaju'] = $request->jenis_pengaju;
+                $data['jurusan'] = $request->jurusan;
+                $data['kelas'] = $request->kelas;
             }
 
             $user = User::create($data);
@@ -207,13 +215,13 @@ class AdminController extends Controller
             $deskripsiLog .= "👤 Nama       : " . $user->name . "\n";
             $deskripsiLog .= "📧 Email      : " . $user->email . "\n";
             $deskripsiLog .= "📱 No. Telepon : " . ($user->no_telepon ?? '-') . "\n";
-            $deskripsiLog .= "🆔 NIM/NIP    : " . ($user->nim_nip ?? '-') . "\n";
+            $deskripsiLog .= "🆔 NIS/NIP    : " . ($user->nis_nip ?? '-') . "\n";
             $deskripsiLog .= "👔 Role       : " . $user->role . "\n";
             $deskripsiLog .= "🔒 Status     : " . $user->status . "\n";
             if ($user->role === 'user') {
                 $deskripsiLog .= "📚 Jenis      : " . ($user->jenis_pengaju ?? '-') . "\n";
-                $deskripsiLog .= "🏛️ Fakultas   : " . ($user->fakultas ?? '-') . "\n";
-                $deskripsiLog .= "📖 Prodi      : " . ($user->prodi ?? '-') . "\n";
+                $deskripsiLog .= "🏫 Jurusan    : " . ($user->jurusan ?? '-') . "\n";
+                $deskripsiLog .= "📖 Kelas      : " . ($user->kelas ?? '-') . "\n";
             }
             $deskripsiLog .= "👤 Dibuat Oleh : " . (Auth::user()->name ?? Auth::user()->username ?? 'System') . "\n";
             $deskripsiLog .= "⏰ Waktu       : " . now()->format('d-m-Y H:i:s') . "\n";
@@ -239,7 +247,7 @@ class AdminController extends Controller
     }
 
     /**
-     * Update user data - DENGAN VALIDASI USERNAME HARUS HURUF DAN ANGKA
+     * Update user data - DIPERBAIKI
      */
     public function updateUserData(Request $request, $id)
     {
@@ -249,7 +257,7 @@ class AdminController extends Controller
                 'string',
                 'min:3',
                 'max:50',
-                'regex:/^(?=.*[A-Za-z])(?=.*\d)[A-Za-z0-9]+$/', // HARUS mengandung huruf DAN angka
+                'regex:/^(?=.*[A-Za-z])(?=.*\d)[A-Za-z0-9]+$/',
                 Rule::unique('users', 'username')->ignore($id),
             ],
             'name' => 'required|string|max:255',
@@ -261,25 +269,17 @@ class AdminController extends Controller
             'role' => 'required|in:user,pegawai,admin',
             'status' => 'required|in:active,inactive',
             'no_telepon' => 'nullable|string|max:15',
-            'nim_nip' => 'nullable|string|max:50',
-            'jenis_pengaju' => 'nullable|in:mahasiswa,dosen,staff',
-            'fakultas' => 'nullable|string|max:255',
-            'prodi' => 'nullable|string|max:255',
+            'nis_nip' => 'nullable|string|max:50',
             'password' => 'nullable|min:6|confirmed',
-        ], [
-            'username.regex' => 'Username harus mengandung HURUF dan ANGKA (contoh: john123, admin2024)',
-            'username.unique' => 'Username sudah digunakan, silakan pilih username lain',
-            'username.min' => 'Username minimal 3 karakter',
-            'username.required' => 'Username wajib diisi',
-            'password.min' => 'Password minimal 6 karakter',
-            'password.confirmed' => 'Konfirmasi password tidak cocok',
-            'email.unique' => 'Email sudah digunakan, silakan pilih email lain',
-            'email.required' => 'Email wajib diisi',
-            'email.email' => 'Format email tidak valid',
-            'name.required' => 'Nama lengkap wajib diisi',
-            'role.required' => 'Role wajib dipilih',
-            'status.required' => 'Status wajib dipilih',
         ]);
+        
+        // PERBAIKAN: Hanya tambahkan validasi untuk field user jika role = user
+        if ($request->role == 'user') {
+            $rules['jenis_pengaju'] = 'nullable|in:siswa,guru,staf';
+            $rules['jurusan'] = 'nullable|in:RPL,MPLB,TKR,Perhotelan';
+            $rules['kelas'] = 'nullable|in:10,11,12';
+            $validator = Validator::make($request->all(), $rules);
+        }
 
         if ($validator->fails()) {
             return redirect()->back()
@@ -308,13 +308,13 @@ class AdminController extends Controller
                 'role' => $user->role,
                 'status' => $user->status,
                 'no_telepon' => $user->no_telepon,
-                'nim_nip' => $user->nim_nip,
+                'nis_nip' => $user->nis_nip,
                 'jenis_pengaju' => $user->jenis_pengaju,
-                'fakultas' => $user->fakultas,
-                'prodi' => $user->prodi,
+                'jurusan' => $user->jurusan,
+                'kelas' => $user->kelas,
             ];
             
-            // Data dasar yang selalu diupdate
+            // Data dasar
             $data = [
                 'username' => $request->username,
                 'name' => $request->name,
@@ -322,21 +322,21 @@ class AdminController extends Controller
                 'role' => $request->role,
                 'status' => $request->status,
                 'no_telepon' => $request->no_telepon,
-                'nim_nip' => $request->nim_nip,
+                'nis_nip' => $request->nis_nip,
             ];
 
-            // HANDLE FIELD KHUSUS USER
+            // PERBAIKAN: Handle field khusus user
             if ($request->role === 'user') {
-                $data['jenis_pengaju'] = $request->jenis_pengaju ?? 'mahasiswa';
-                $data['fakultas'] = $request->fakultas ?? null;
-                $data['prodi'] = $request->prodi ?? null;
+                $data['jenis_pengaju'] = $request->jenis_pengaju;
+                $data['jurusan'] = $request->jurusan;
+                $data['kelas'] = $request->kelas;
             } else {
                 $data['jenis_pengaju'] = null;
-                $data['fakultas'] = null;
-                $data['prodi'] = null;
+                $data['jurusan'] = null;
+                $data['kelas'] = null;
             }
 
-            // Update password HANYA JIKA DIISI
+            // Update password hanya jika diisi
             $passwordChanged = false;
             if ($request->filled('password')) {
                 $data['password'] = Hash::make($request->password);
@@ -347,40 +347,17 @@ class AdminController extends Controller
 
             // LOG ACTIVITY
             $changeDetails = [];
-            
-            if ($oldData['username'] != $user->username) {
-                $changeDetails[] = "username: {$oldData['username']} → {$user->username}";
-            }
-            if ($oldData['name'] != $user->name) {
-                $changeDetails[] = "nama: {$oldData['name']} → {$user->name}";
-            }
-            if ($oldData['email'] != $user->email) {
-                $changeDetails[] = "email: {$oldData['email']} → {$user->email}";
-            }
-            if ($oldData['role'] != $user->role) {
-                $changeDetails[] = "role: {$oldData['role']} → {$user->role}";
-            }
-            if ($oldData['status'] != $user->status) {
-                $changeDetails[] = "status: {$oldData['status']} → {$user->status}";
-            }
-            if ($oldData['no_telepon'] != $user->no_telepon) {
-                $changeDetails[] = "no telepon: " . ($oldData['no_telepon'] ?? '-') . " → " . ($user->no_telepon ?? '-');
-            }
-            if ($oldData['nim_nip'] != $user->nim_nip) {
-                $changeDetails[] = "NIM/NIP: " . ($oldData['nim_nip'] ?? '-') . " → " . ($user->nim_nip ?? '-');
-            }
-            if ($oldData['jenis_pengaju'] != $user->jenis_pengaju) {
-                $changeDetails[] = "jenis pengaju: " . ($oldData['jenis_pengaju'] ?? '-') . " → " . ($user->jenis_pengaju ?? '-');
-            }
-            if ($oldData['fakultas'] != $user->fakultas) {
-                $changeDetails[] = "fakultas: " . ($oldData['fakultas'] ?? '-') . " → " . ($user->fakultas ?? '-');
-            }
-            if ($oldData['prodi'] != $user->prodi) {
-                $changeDetails[] = "prodi: " . ($oldData['prodi'] ?? '-') . " → " . ($user->prodi ?? '-');
-            }
-            if ($passwordChanged) {
-                $changeDetails[] = "password: [DIUBAH]";
-            }
+            if ($oldData['username'] != $user->username) $changeDetails[] = "username: {$oldData['username']} → {$user->username}";
+            if ($oldData['name'] != $user->name) $changeDetails[] = "nama: {$oldData['name']} → {$user->name}";
+            if ($oldData['email'] != $user->email) $changeDetails[] = "email: {$oldData['email']} → {$user->email}";
+            if ($oldData['role'] != $user->role) $changeDetails[] = "role: {$oldData['role']} → {$user->role}";
+            if ($oldData['status'] != $user->status) $changeDetails[] = "status: {$oldData['status']} → {$user->status}";
+            if ($oldData['no_telepon'] != $user->no_telepon) $changeDetails[] = "no telepon: " . ($oldData['no_telepon'] ?? '-') . " → " . ($user->no_telepon ?? '-');
+            if ($oldData['nis_nip'] != $user->nis_nip) $changeDetails[] = "NIS/NIP: " . ($oldData['nis_nip'] ?? '-') . " → " . ($user->nis_nip ?? '-');
+            if ($oldData['jenis_pengaju'] != $user->jenis_pengaju) $changeDetails[] = "jenis pengaju: " . ($oldData['jenis_pengaju'] ?? '-') . " → " . ($user->jenis_pengaju ?? '-');
+            if ($oldData['jurusan'] != $user->jurusan) $changeDetails[] = "jurusan: " . ($oldData['jurusan'] ?? '-') . " → " . ($user->jurusan ?? '-');
+            if ($oldData['kelas'] != $user->kelas) $changeDetails[] = "kelas: " . ($oldData['kelas'] ?? '-') . " → " . ($user->kelas ?? '-');
+            if ($passwordChanged) $changeDetails[] = "password: [DIUBAH]";
             
             $deskripsiLog = "========================================\n";
             $deskripsiLog .= "✏️ UPDATE DATA USER\n";
@@ -394,8 +371,6 @@ class AdminController extends Controller
                 foreach ($changeDetails as $detail) {
                     $deskripsiLog .= "   • " . $detail . "\n";
                 }
-            } else {
-                $deskripsiLog .= "\n📝 Tidak ada perubahan data\n";
             }
             
             $deskripsiLog .= "\n👤 Diupdate Oleh : " . (Auth::user()->name ?? Auth::user()->username ?? 'System') . "\n";
@@ -437,8 +412,6 @@ class AdminController extends Controller
             $userName = $user->name;
             $userEmail = $user->email;
             $userRole = $user->role;
-            $userNimNip = $user->nim_nip;
-            $userNoTelepon = $user->no_telepon;
 
             $user->delete();
 
@@ -448,8 +421,6 @@ class AdminController extends Controller
             $deskripsiLog .= "🆔 Username    : " . $userUsername . "\n";
             $deskripsiLog .= "👤 Nama       : " . $userName . "\n";
             $deskripsiLog .= "📧 Email      : " . $userEmail . "\n";
-            $deskripsiLog .= "📱 No. Telepon : " . ($userNoTelepon ?? '-') . "\n";
-            $deskripsiLog .= "🆔 NIM/NIP    : " . ($userNimNip ?? '-') . "\n";
             $deskripsiLog .= "👔 Role       : " . $userRole . "\n";
             $deskripsiLog .= "👤 Dihapus Oleh : " . (Auth::user()->name ?? Auth::user()->username ?? 'System') . "\n";
             $deskripsiLog .= "⏰ Waktu         : " . now()->format('d-m-Y H:i:s') . "\n";
@@ -480,7 +451,10 @@ class AdminController extends Controller
             $user = User::findOrFail($id);
             
             if ($user->id === auth()->id()) {
-                return redirect()->back()->with('error', 'Tidak dapat mengubah status akun sendiri!');
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Tidak dapat mengubah status akun sendiri!'
+                ], 403);
             }
 
             $oldStatus = $user->status;
@@ -511,10 +485,16 @@ class AdminController extends Controller
                 'user_agent' => request()->userAgent()
             ]);
 
-            return redirect()->back()->with('success', "User berhasil $statusText!");
+            return response()->json([
+                'success' => true,
+                'message' => "User berhasil {$statusText}!"
+            ]);
 
         } catch (\Exception $e) {
-            return redirect()->back()->with('error', 'Gagal mengubah status user: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal mengubah status user: ' . $e->getMessage()
+            ], 500);
         }
     }
 
@@ -612,105 +592,5 @@ class AdminController extends Controller
         }
         
         return redirect()->back()->with('success', 'Peminjaman berhasil ditolak!');
-    }
-    
-    /**
-     * Edit akademik user
-     */
-    public function editAkademik($id)
-    {
-        try {
-            $user = User::findOrFail($id);
-            return view('admin.users.edit-akademik', compact('user'));
-        } catch (\Exception $e) {
-            return redirect()->back()->with('error', 'User tidak ditemukan');
-        }
-    }
-    
-    /**
-     * Update akademik user
-     */
-    public function updateAkademik(Request $request, $id)
-    {
-        $validator = Validator::make($request->all(), [
-            'jenis_pengaju' => 'required|in:mahasiswa,dosen,staff',
-            'fakultas' => 'nullable|string|max:255',
-            'prodi' => 'nullable|string|max:255',
-            'nim_nip' => 'nullable|string|max:50',
-        ], [
-            'jenis_pengaju.required' => 'Jenis pengaju wajib dipilih',
-            'jenis_pengaju.in' => 'Jenis pengaju tidak valid',
-        ]);
-
-        if ($validator->fails()) {
-            return redirect()->back()
-                ->withErrors($validator)
-                ->withInput();
-        }
-
-        try {
-            $user = User::findOrFail($id);
-            
-            $oldData = [
-                'jenis_pengaju' => $user->jenis_pengaju,
-                'fakultas' => $user->fakultas,
-                'prodi' => $user->prodi,
-                'nim_nip' => $user->nim_nip,
-            ];
-            
-            $user->update([
-                'jenis_pengaju' => $request->jenis_pengaju,
-                'fakultas' => $request->fakultas,
-                'prodi' => $request->prodi,
-                'nim_nip' => $request->nim_nip,
-            ]);
-            
-            $changeDetails = [];
-            if ($oldData['jenis_pengaju'] != $user->jenis_pengaju) {
-                $changeDetails[] = "jenis pengaju: {$oldData['jenis_pengaju']} → {$user->jenis_pengaju}";
-            }
-            if ($oldData['fakultas'] != $user->fakultas) {
-                $changeDetails[] = "fakultas: " . ($oldData['fakultas'] ?? '-') . " → " . ($user->fakultas ?? '-');
-            }
-            if ($oldData['prodi'] != $user->prodi) {
-                $changeDetails[] = "prodi: " . ($oldData['prodi'] ?? '-') . " → " . ($user->prodi ?? '-');
-            }
-            if ($oldData['nim_nip'] != $user->nim_nip) {
-                $changeDetails[] = "NIM/NIP: " . ($oldData['nim_nip'] ?? '-') . " → " . ($user->nim_nip ?? '-');
-            }
-            
-            $deskripsiLog = "========================================\n";
-            $deskripsiLog .= "📚 UPDATE DATA AKADEMIK USER\n";
-            $deskripsiLog .= "========================================\n";
-            $deskripsiLog .= "🆔 Username    : " . $user->username . "\n";
-            $deskripsiLog .= "👤 Nama       : " . $user->name . "\n";
-            
-            if (!empty($changeDetails)) {
-                $deskripsiLog .= "\n📝 PERUBAHAN:\n";
-                foreach ($changeDetails as $detail) {
-                    $deskripsiLog .= "   • " . $detail . "\n";
-                }
-            } else {
-                $deskripsiLog .= "\n📝 Tidak ada perubahan data\n";
-            }
-            
-            $deskripsiLog .= "\n👤 Diupdate Oleh : " . (Auth::user()->name ?? Auth::user()->username ?? 'System') . "\n";
-            $deskripsiLog .= "⏰ Waktu         : " . now()->format('d-m-Y H:i:s') . "\n";
-            $deskripsiLog .= "========================================";
-            
-            LogActivity::create([
-                'user_id' => Auth::id(),
-                'tipe' => 'update',
-                'aktivitas' => 'UPDATE DATA AKADEMIK USER',
-                'deskripsi' => $deskripsiLog,
-                'ip_address' => $request->ip(),
-                'user_agent' => $request->userAgent()
-            ]);
-            
-            return redirect()->route('admin.users.index')->with('success', 'Data akademik user berhasil diperbarui!');
-            
-        } catch (\Exception $e) {
-            return redirect()->back()->with('error', 'Gagal memperbarui data akademik: ' . $e->getMessage());
-        }
     }
 }

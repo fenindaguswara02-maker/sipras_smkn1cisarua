@@ -40,14 +40,12 @@
                         @endif
                     </div>
                     
-                    <!-- Tombol Ganti Foto dengan Upload -->
                     <label for="photoUpload" 
                            class="absolute -bottom-2 -right-2 w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-lg hover:shadow-xl transition-shadow duration-200 cursor-pointer group">
                         <i class="fas fa-camera text-primary-600 group-hover:scale-110 transition-transform"></i>
                         <input type="file" id="photoUpload" class="hidden" accept="image/jpeg,image/png,image/jpg,image/gif">
                     </label>
                     
-                    <!-- Progress Upload (hidden by default) -->
                     <div id="uploadProgress" class="absolute inset-0 bg-black bg-opacity-50 rounded-2xl flex items-center justify-center hidden">
                         <div class="text-center">
                             <div class="w-10 h-10 border-4 border-white border-t-transparent rounded-full animate-spin mb-2"></div>
@@ -57,10 +55,8 @@
                 </div>
             </div>
             
-            <!-- Info Utama -->
             <div class="flex-1 text-center md:text-left">
                 <h2 class="text-3xl font-bold mb-2">{{ auth()->user()->name }}</h2>
-                <!-- USERNAME - BISA DIUBAH -->
                 <div class="mb-3">
                     <div class="inline-flex items-center px-4 py-1.5 bg-white bg-opacity-20 rounded-full text-sm font-medium backdrop-blur-sm">
                         <i class="fas fa-at mr-2"></i>
@@ -73,7 +69,7 @@
                 <div class="flex flex-wrap items-center justify-center md:justify-start gap-3">
                     <span class="px-4 py-1.5 bg-white bg-opacity-20 rounded-full text-sm font-medium backdrop-blur-sm">
                         <i class="fas fa-id-card mr-2"></i>
-                        {{ auth()->user()->nim_nip ?? 'NIM/NIP belum diisi' }}
+                        {{ auth()->user()->nis_nip ?? 'NIS/NIP belum diisi' }}
                     </span>
                     <span class="px-4 py-1.5 bg-white bg-opacity-20 rounded-full text-sm font-medium backdrop-blur-sm">
                         <i class="fas fa-tag mr-2"></i>
@@ -134,9 +130,7 @@
             
             <div class="p-6">
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <!-- Kolom Kiri -->
                     <div class="space-y-5">
-                        <!-- USERNAME - BISA DIEDIT -->
                         <div class="flex items-start p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
                             <div class="w-10 h-10 bg-cyan-100 rounded-lg flex items-center justify-center mr-3 flex-shrink-0">
                                 <i class="fas fa-at text-cyan-600"></i>
@@ -168,8 +162,8 @@
                                 <i class="fas fa-id-card text-purple-600"></i>
                             </div>
                             <div class="flex-1">
-                                <p class="text-xs text-gray-500 mb-1">NIM / NIP</p>
-                                <p class="font-medium text-gray-900">{{ auth()->user()->nim_nip ?? '-' }}</p>
+                                <p class="text-xs text-gray-500 mb-1">NIS / NIP</p>
+                                <p class="font-medium text-gray-900">{{ auth()->user()->nis_nip ?? '-' }}</p>
                             </div>
                         </div>
                         
@@ -184,7 +178,6 @@
                         </div>
                     </div>
                     
-                    <!-- Kolom Kanan -->
                     <div class="space-y-5">
                         <div class="flex items-start p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
                             <div class="w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center mr-3 flex-shrink-0">
@@ -192,7 +185,7 @@
                             </div>
                             <div class="flex-1">
                                 <p class="text-xs text-gray-500 mb-1">No. Telepon</p>
-                                <p class="font-medium text-gray-900">{{ auth()->user()->phone ?? auth()->user()->no_telepon ?? '-' }}</p>
+                                <p class="font-medium text-gray-900">{{ auth()->user()->no_telepon ?? '-' }}</p>
                             </div>
                         </div>
                         
@@ -242,7 +235,6 @@
             
             <div class="p-6">
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <!-- Username -->
                     <div class="flex items-start p-4 bg-gradient-to-r from-cyan-50 to-teal-50 rounded-xl border border-cyan-100">
                         <div class="w-12 h-12 bg-cyan-100 rounded-xl flex items-center justify-center mr-4 flex-shrink-0">
                             <i class="fas fa-at text-cyan-600 text-xl"></i>
@@ -254,14 +246,10 @@
                                     <i class="fas fa-edit mr-1"></i> Ubah
                                 </button>
                             </div>
-                            <p class="text-lg font-semibold text-gray-900">
-                                {{ auth()->user()->username ?? '-' }}
-                            </p>
-                            <p class="text-xs text-gray-500 mt-1">Klik "Ubah" untuk mengganti username</p>
+                            <p class="text-lg font-semibold text-gray-900">{{ auth()->user()->username ?? '-' }}</p>
                         </div>
                     </div>
 
-                    <!-- Status / Jenis Pengaju -->
                     <div class="flex items-start p-4 bg-gradient-to-r from-green-50 to-emerald-50 rounded-xl border border-green-100">
                         <div class="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center mr-4 flex-shrink-0">
                             <i class="fas fa-user-tag text-green-600 text-xl"></i>
@@ -271,56 +259,42 @@
                             <p class="text-lg font-semibold text-gray-900">
                                 {{ ucfirst(auth()->user()->jenis_pengaju ?? 'Belum diatur') }}
                             </p>
-                            @if(!auth()->user()->jenis_pengaju)
-                                <p class="text-xs text-red-500 mt-1">
-                                    <i class="fas fa-exclamation-circle mr-1"></i>
-                                    Harap lengkapi data akademik
-                                </p>
-                            @endif
                         </div>
                     </div>
 
-                    <!-- NIM / NIP -->
                     <div class="flex items-start p-4 bg-blue-50 rounded-xl border border-blue-100">
                         <div class="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center mr-4 flex-shrink-0">
                             <i class="fas fa-id-card text-blue-600 text-xl"></i>
                         </div>
                         <div class="flex-1">
-                            <p class="text-xs text-gray-500 mb-1">NIM / NIP</p>
-                            <p class="text-lg font-semibold text-gray-900">
-                                {{ auth()->user()->nim_nip ?? '-' }}
-                            </p>
+                            <p class="text-xs text-gray-500 mb-1">NIS / NIP</p>
+                            <p class="text-lg font-semibold text-gray-900">{{ auth()->user()->nis_nip ?? '-' }}</p>
                         </div>
                     </div>
 
-                    <!-- Fakultas -->
-                    <div class="flex items-start p-4 bg-purple-50 rounded-xl border border-purple-100">
+                    <!-- Card Kelas - Hanya untuk SISWA -->
+                    <div class="flex items-start p-4 bg-purple-50 rounded-xl border border-purple-100" id="kelasDisplayCard">
                         <div class="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center mr-4 flex-shrink-0">
                             <i class="fas fa-university text-purple-600 text-xl"></i>
                         </div>
                         <div class="flex-1">
-                            <p class="text-xs text-gray-500 mb-1">Fakultas</p>
-                            <p class="font-medium text-gray-900 text-lg">
-                                {{ auth()->user()->fakultas ?? '-' }}
-                            </p>
+                            <p class="text-xs text-gray-500 mb-1">Kelas</p>
+                            <p class="font-medium text-gray-900 text-lg" id="kelasDisplayValue">{{ auth()->user()->kelas ?? '-' }}</p>
                         </div>
                     </div>
 
-                    <!-- Program Studi -->
-                    <div class="flex items-start p-4 bg-indigo-50 rounded-xl border border-indigo-100">
+                    <!-- Card Jurusan - Hanya untuk SISWA -->
+                    <div class="flex items-start p-4 bg-indigo-50 rounded-xl border border-indigo-100" id="jurusanDisplayCard">
                         <div class="w-12 h-12 bg-indigo-100 rounded-xl flex items-center justify-center mr-4 flex-shrink-0">
                             <i class="fas fa-book text-indigo-600 text-xl"></i>
                         </div>
                         <div class="flex-1">
-                            <p class="text-xs text-gray-500 mb-1">Program Studi</p>
-                            <p class="font-medium text-gray-900 text-lg">
-                                {{ auth()->user()->prodi ?? '-' }}
-                            </p>
+                            <p class="text-xs text-gray-500 mb-1">Jurusan</p>
+                            <p class="font-medium text-gray-900 text-lg" id="jurusanDisplayValue">{{ auth()->user()->jurusan ?? '-' }}</p>
                         </div>
                     </div>
                 </div>
 
-                <!-- Ringkasan Akademik -->
                 <div class="mt-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
                     <div class="flex items-start">
                         <div class="flex-shrink-0 mr-3">
@@ -328,19 +302,17 @@
                         </div>
                         <div>
                             <h4 class="text-sm font-medium text-gray-900 mb-1">Ringkasan Akademik</h4>
-                            <p class="text-sm text-gray-600">
-                                @if(auth()->user()->jenis_pengaju == 'mahasiswa')
-                                    Anda terdaftar sebagai mahasiswa 
-                                    @if(auth()->user()->prodi) Program Studi {{ auth()->user()->prodi }} @endif
-                                    @if(auth()->user()->fakultas) Fakultas {{ auth()->user()->fakultas }} @endif.
-                                @elseif(auth()->user()->jenis_pengaju == 'dosen')
-                                    Anda terdaftar sebagai dosen
-                                    @if(auth()->user()->prodi) di Program Studi {{ auth()->user()->prodi }} @endif
-                                    @if(auth()->user()->fakultas) Fakultas {{ auth()->user()->fakultas }} @endif.
-                                @elseif(auth()->user()->jenis_pengaju == 'pegawai')
-                                    Anda terdaftar sebagai pegawai.
+                            <p class="text-sm text-gray-600" id="ringkasanAkademik">
+                                @if(auth()->user()->jenis_pengaju == 'siswa')
+                                    Anda terdaftar sebagai siswa 
+                                    @if(auth()->user()->jurusan) Jurusan {{ auth()->user()->jurusan }} @endif
+                                    @if(auth()->user()->kelas) Kelas {{ auth()->user()->kelas }} @endif.
+                                @elseif(auth()->user()->jenis_pengaju == 'guru')
+                                    Anda terdaftar sebagai guru.
+                                @elseif(auth()->user()->jenis_pengaju == 'staf')
+                                    Anda terdaftar sebagai staf.
                                 @else
-                                    Silakan lengkapi data akademik Anda untuk pengajuan peminjaman ruangan.
+                                    Silakan lengkapi data akademik Anda.
                                 @endif
                             </p>
                         </div>
@@ -362,7 +334,6 @@
             
             <div class="p-6">
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <!-- Username -->
                     <div class="flex items-start p-4 bg-gradient-to-r from-cyan-50 to-teal-50 rounded-xl border border-cyan-100">
                         <div class="w-12 h-12 bg-cyan-100 rounded-xl flex items-center justify-center mr-4 flex-shrink-0">
                             <i class="fas fa-at text-cyan-600 text-xl"></i>
@@ -374,14 +345,10 @@
                                     <i class="fas fa-edit mr-1"></i> Ubah
                                 </button>
                             </div>
-                            <p class="text-lg font-semibold text-gray-900">
-                                {{ auth()->user()->username ?? '-' }}
-                            </p>
-                            <p class="text-xs text-gray-500 mt-1">Klik "Ubah" untuk mengganti username</p>
+                            <p class="text-lg font-semibold text-gray-900">{{ auth()->user()->username ?? '-' }}</p>
                         </div>
                     </div>
 
-                    <!-- Status Akun -->
                     <div class="flex items-start p-4 bg-gradient-to-r from-green-50 to-emerald-50 rounded-xl border border-green-100">
                         <div class="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center mr-4 flex-shrink-0">
                             <i class="fas fa-circle text-green-600 text-xl"></i>
@@ -389,47 +356,15 @@
                         <div class="flex-1">
                             <p class="text-xs text-gray-500 mb-1">Status Akun</p>
                             <p class="text-lg font-semibold text-gray-900">
-                                @if(auth()->user()->is_active ?? true)
-                                    <span class="flex items-center">
-                                        <i class="fas fa-check-circle text-green-600 mr-2"></i>
-                                        Aktif
-                                    </span>
+                                @if(auth()->user()->status == 'active')
+                                    <span class="flex items-center"><i class="fas fa-check-circle text-green-600 mr-2"></i> Aktif</span>
                                 @else
-                                    <span class="flex items-center">
-                                        <i class="fas fa-times-circle text-red-600 mr-2"></i>
-                                        Nonaktif
-                                    </span>
+                                    <span class="flex items-center"><i class="fas fa-times-circle text-red-600 mr-2"></i> Nonaktif</span>
                                 @endif
                             </p>
-                            <p class="text-xs text-gray-500 mt-1">Aktivitas akun Anda</p>
                         </div>
                     </div>
 
-                    <!-- Verifikasi Email -->
-                    <div class="flex items-start p-4 bg-blue-50 rounded-xl border border-blue-100">
-                        <div class="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center mr-4 flex-shrink-0">
-                            <i class="fas fa-envelope text-blue-600 text-xl"></i>
-                        </div>
-                        <div class="flex-1">
-                            <p class="text-xs text-gray-500 mb-1">Verifikasi Email</p>
-                            <p class="text-lg font-semibold text-gray-900">
-                                @if(auth()->user()->email_verified_at)
-                                    <span class="flex items-center">
-                                        <i class="fas fa-check-circle text-green-600 mr-2"></i>
-                                        Terverifikasi
-                                    </span>
-                                @else
-                                    <span class="flex items-center">
-                                        <i class="fas fa-exclamation-triangle text-yellow-600 mr-2"></i>
-                                        Belum Verifikasi
-                                    </span>
-                                @endif
-                            </p>
-                            <p class="text-xs text-gray-500 mt-1">Status verifikasi email</p>
-                        </div>
-                    </div>
-
-                    <!-- Member Sejak -->
                     <div class="flex items-start p-4 bg-purple-50 rounded-xl border border-purple-100">
                         <div class="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center mr-4 flex-shrink-0">
                             <i class="fas fa-calendar-check text-purple-600 text-xl"></i>
@@ -439,11 +374,9 @@
                             <p class="text-lg font-semibold text-gray-900">
                                 {{ auth()->user()->created_at ? \Carbon\Carbon::parse(auth()->user()->created_at)->format('d/m/Y') : '-' }}
                             </p>
-                            <p class="text-xs text-gray-500 mt-1">Tanggal registrasi akun</p>
                         </div>
                     </div>
 
-                    <!-- Terakhir Login -->
                     <div class="flex items-start p-4 bg-indigo-50 rounded-xl border border-indigo-100">
                         <div class="w-12 h-12 bg-indigo-100 rounded-xl flex items-center justify-center mr-4 flex-shrink-0">
                             <i class="fas fa-clock text-indigo-600 text-xl"></i>
@@ -453,7 +386,6 @@
                             <p class="text-lg font-semibold text-gray-900">
                                 {{ auth()->user()->last_login_at ? \Carbon\Carbon::parse(auth()->user()->last_login_at)->format('d/m/Y H:i') : now()->format('d/m/Y H:i') }}
                             </p>
-                            <p class="text-xs text-gray-500 mt-1">Aktivitas terakhir Anda</p>
                         </div>
                     </div>
                 </div>
@@ -471,86 +403,35 @@
                     <i class="fas fa-at text-cyan-600 mr-3"></i>
                     Ubah Username
                 </h3>
-                <button onclick="closeUsernameModal()" 
-                        class="text-gray-400 hover:text-gray-600 text-2xl bg-transparent border-0">
-                    &times;
-                </button>
+                <button onclick="closeUsernameModal()" class="text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
             </div>
-            
             <div class="p-6">
                 <form id="usernameForm">
                     @csrf
                     @method('PUT')
-                    
                     <div class="space-y-4">
-                        <!-- Username saat ini -->
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-2">
-                                Username Saat Ini
-                            </label>
-                            <input type="text" 
-                                   value="{{ auth()->user()->username ?? 'Belum diatur' }}" 
-                                   class="w-full border border-gray-300 rounded-lg px-4 py-3 bg-gray-100 cursor-not-allowed"
-                                   readonly
-                                   disabled>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Username Saat Ini</label>
+                            <input type="text" value="{{ auth()->user()->username ?? 'Belum diatur' }}" class="w-full border border-gray-300 rounded-lg px-4 py-3 bg-gray-100" readonly disabled>
                         </div>
-                        
-                        <!-- Username Baru -->
                         <div>
-                            <label for="new_username" class="block text-sm font-medium text-gray-700 mb-2">
-                                Username Baru <span class="text-red-500">*</span>
-                            </label>
-                            <input type="text" 
-                                   id="new_username" 
-                                   name="username" 
-                                   class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
-                                   placeholder="Contoh: john123, andri90"
-                                   required
-                                   autocomplete="off">
-                            
-                            <!-- Feedback messages -->
+                            <label for="new_username" class="block text-sm font-medium text-gray-700 mb-2">Username Baru <span class="text-red-500">*</span></label>
+                            <input type="text" id="new_username" name="username" class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-primary-500 focus:border-primary-500" placeholder="Contoh: john123, andri90" required>
                             <div id="usernameFeedback" class="mt-2"></div>
-                            
                             <div class="mt-2 p-3 bg-blue-50 rounded-lg">
                                 <p class="text-xs text-blue-700">
                                     <i class="fas fa-info-circle mr-1"></i>
                                     <strong>Persyaratan Username:</strong><br>
                                     • Minimal 3 karakter<br>
-                                    • Maksimal 255 karakter<br>
                                     • Harus mengandung huruf DAN angka<br>
-                                    • Hanya huruf dan angka (tanpa spasi atau simbol)<br>
-                                    • Bersifat unik (tidak boleh sama dengan user lain)
+                                    • Hanya huruf dan angka (tanpa spasi)
                                 </p>
                             </div>
                         </div>
                     </div>
-                    
-                    <!-- Contoh username yang valid -->
-                    <div class="mt-4 p-3 bg-gray-50 rounded-lg">
-                        <p class="text-xs text-gray-600 mb-2">
-                            <i class="fas fa-lightbulb mr-1"></i>
-                            <strong>Contoh username yang valid:</strong>
-                        </p>
-                        <div class="flex flex-wrap gap-2">
-                            <span class="text-xs bg-green-100 text-green-700 px-2 py-1 rounded cursor-pointer" onclick="setExampleUsername('john123')">john123</span>
-                            <span class="text-xs bg-green-100 text-green-700 px-2 py-1 rounded cursor-pointer" onclick="setExampleUsername('andri90')">andri90</span>
-                            <span class="text-xs bg-green-100 text-green-700 px-2 py-1 rounded cursor-pointer" onclick="setExampleUsername('sari456')">sari456</span>
-                            <span class="text-xs bg-green-100 text-green-700 px-2 py-1 rounded cursor-pointer" onclick="setExampleUsername('budi2024')">budi2024</span>
-                        </div>
-                    </div>
-
-                    <div class="flex items-center justify-end space-x-3 mt-6 pt-5 border-t border-gray-200">
-                        <button type="button" 
-                                onclick="closeUsernameModal()"
-                                class="px-6 py-2.5 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors">
-                            Batal
-                        </button>
-                        <button type="submit" 
-                                id="submitUsernameBtn"
-                                class="px-8 py-2.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg transition-colors flex items-center">
-                            <i class="fas fa-save mr-2"></i>
-                            Simpan Username
-                        </button>
+                    <div class="flex items-center justify-end space-x-3 mt-6 pt-5 border-t">
+                        <button type="button" onclick="closeUsernameModal()" class="px-6 py-2.5 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50">Batal</button>
+                        <button type="submit" id="submitUsernameBtn" class="px-8 py-2.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg"><i class="fas fa-save mr-2"></i> Simpan Username</button>
                     </div>
                 </form>
             </div>
@@ -567,92 +448,36 @@
                     <i class="fas fa-user-circle text-primary-600 mr-3"></i>
                     Edit Informasi Pribadi
                 </h3>
-                <button onclick="closePribadiModal()" 
-                        class="text-gray-400 hover:text-gray-600 text-2xl bg-transparent border-0">
-                    &times;
-                </button>
+                <button onclick="closePribadiModal()" class="text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
             </div>
-            
             <div class="p-6">
                 <form action="{{ route('profil.update-pribadi') }}" method="POST" id="pribadiForm">
                     @csrf
                     @method('PUT')
-                    
                     <div class="space-y-5">
-                        <!-- Username - Hanya ditampilkan -->
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-2">
-                                Username
-                            </label>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Username</label>
                             <div class="flex items-center gap-2">
-                                <input type="text" 
-                                       value="{{ auth()->user()->username ?? 'Belum diatur' }}" 
-                                       class="flex-1 border border-gray-300 rounded-lg px-4 py-3 bg-gray-100 cursor-not-allowed"
-                                       readonly
-                                       disabled>
-                                <button type="button" 
-                                        onclick="closePribadiModal(); openUsernameModal();"
-                                        class="px-4 py-3 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg transition-colors">
-                                    <i class="fas fa-edit"></i>
-                                </button>
+                                <input type="text" value="{{ auth()->user()->username ?? 'Belum diatur' }}" class="flex-1 border border-gray-300 rounded-lg px-4 py-3 bg-gray-100" readonly disabled>
+                                <button type="button" onclick="closePribadiModal(); openUsernameModal();" class="px-4 py-3 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg"><i class="fas fa-edit"></i></button>
                             </div>
-                            <p class="mt-1 text-xs text-gray-500">
-                                <i class="fas fa-info-circle mr-1"></i>
-                                Klik tombol edit untuk mengubah username
-                            </p>
                         </div>
-
-                        <!-- Nama Lengkap -->
                         <div>
-                            <label for="name" class="block text-sm font-medium text-gray-700 mb-2">
-                                Nama Lengkap <span class="text-red-500">*</span>
-                            </label>
-                            <input type="text" 
-                                   id="name" 
-                                   name="name" 
-                                   value="{{ auth()->user()->name }}" 
-                                   class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
-                                   required>
+                            <label for="name" class="block text-sm font-medium text-gray-700 mb-2">Nama Lengkap <span class="text-red-500">*</span></label>
+                            <input type="text" id="name" name="name" value="{{ auth()->user()->name }}" class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-primary-500" required>
                         </div>
-
-                        <!-- Email -->
                         <div>
-                            <label for="email" class="block text-sm font-medium text-gray-700 mb-2">
-                                Email <span class="text-red-500">*</span>
-                            </label>
-                            <input type="email" 
-                                   id="email" 
-                                   name="email" 
-                                   value="{{ auth()->user()->email }}" 
-                                   class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
-                                   required>
+                            <label for="email" class="block text-sm font-medium text-gray-700 mb-2">Email <span class="text-red-500">*</span></label>
+                            <input type="email" id="email" name="email" value="{{ auth()->user()->email }}" class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-primary-500" required>
                         </div>
-
-                        <!-- No Telepon -->
                         <div>
-                            <label for="no_telepon" class="block text-sm font-medium text-gray-700 mb-2">
-                                No. Telepon
-                            </label>
-                            <input type="text" 
-                                   id="no_telepon" 
-                                   name="no_telepon" 
-                                   value="{{ auth()->user()->no_telepon ?? auth()->user()->phone }}" 
-                                   class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
-                                   placeholder="Contoh: 081234567890">
+                            <label for="no_telepon" class="block text-sm font-medium text-gray-700 mb-2">No. Telepon</label>
+                            <input type="text" id="no_telepon" name="no_telepon" value="{{ auth()->user()->no_telepon }}" class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-primary-500" placeholder="081234567890">
                         </div>
                     </div>
-
-                    <div class="flex items-center justify-end space-x-3 mt-8 pt-5 border-t border-gray-200">
-                        <button type="button" 
-                                onclick="closePribadiModal()"
-                                class="px-6 py-2.5 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors">
-                            Batal
-                        </button>
-                        <button type="submit" 
-                                class="px-8 py-2.5 bg-primary-600 hover:bg-primary-700 text-white rounded-lg transition-colors flex items-center">
-                            <i class="fas fa-save mr-2"></i>
-                            Simpan Perubahan
-                        </button>
+                    <div class="flex items-center justify-end space-x-3 mt-8 pt-5 border-t">
+                        <button type="button" onclick="closePribadiModal()" class="px-6 py-2.5 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50">Batal</button>
+                        <button type="submit" class="px-8 py-2.5 bg-primary-600 hover:bg-primary-700 text-white rounded-lg"><i class="fas fa-save mr-2"></i> Simpan Perubahan</button>
                     </div>
                 </form>
             </div>
@@ -669,10 +494,7 @@
                     <i class="fas fa-graduation-cap text-green-600 mr-3"></i>
                     Edit Data Akademik
                 </h3>
-                <button onclick="closeAkademikModal()" 
-                        class="text-gray-400 hover:text-gray-600 text-2xl bg-transparent border-0">
-                    &times;
-                </button>
+                <button onclick="closeAkademikModal()" class="text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
             </div>
             
             <div class="p-6">
@@ -681,6 +503,7 @@
                     @method('PUT')
                     
                     <div class="space-y-5">
+                        <!-- Status / Jenis Pengaju - SELECT OPTION -->
                         <div>
                             <label for="jenis_pengaju" class="block text-sm font-medium text-gray-700 mb-2">
                                 Status <span class="text-red-500">*</span>
@@ -690,50 +513,63 @@
                                     class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
                                     required>
                                 <option value="">Pilih Status</option>
-                                <option value="mahasiswa" {{ auth()->user()->jenis_pengaju == 'mahasiswa' ? 'selected' : '' }}>Mahasiswa</option>
-                                <option value="dosen" {{ auth()->user()->jenis_pengaju == 'dosen' ? 'selected' : '' }}>Dosen</option>
-                                <option value="pegawai" {{ auth()->user()->jenis_pengaju == 'pegawai' ? 'selected' : '' }}>Pegawai</option>
+                                <option value="siswa" {{ auth()->user()->jenis_pengaju == 'siswa' ? 'selected' : '' }}>Siswa</option>
+                                <option value="guru" {{ auth()->user()->jenis_pengaju == 'guru' ? 'selected' : '' }}>Guru</option>
+                                <option value="staf" {{ auth()->user()->jenis_pengaju == 'staf' ? 'selected' : '' }}>Staf</option>
                             </select>
                             <p class="mt-1 text-xs text-gray-500">
-                                <i class="fas fa-info-circle mr-1"></i>
-                                Pilih status Anda saat ini
+                                <i class="fas fa-info-circle mr-1"></i> Pilih status Anda saat ini
                             </p>
                         </div>
 
+                        <!-- NIS / NIP -->
                         <div>
-                            <label for="nim_nip" class="block text-sm font-medium text-gray-700 mb-2">
-                                NIM / NIP
+                            <label for="nis_nip" class="block text-sm font-medium text-gray-700 mb-2">
+                                NIS / NIP
                             </label>
                             <input type="text" 
-                                   id="nim_nip" 
-                                   name="nim_nip" 
-                                   value="{{ auth()->user()->nim_nip }}" 
+                                   id="nis_nip" 
+                                   name="nis_nip" 
+                                   value="{{ auth()->user()->nis_nip }}" 
                                    class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
-                                   placeholder="Masukkan NIM atau NIP">
+                                   placeholder="Masukkan NIS atau NIP">
                         </div>
 
-                        <div>
-                            <label for="fakultas" class="block text-sm font-medium text-gray-700 mb-2">
-                                Fakultas
+                        <!-- Kelas - HANYA untuk SISWA -->
+                        <div id="kelasField">
+                            <label for="kelas" class="block text-sm font-medium text-gray-700 mb-2">
+                                Kelas
                             </label>
-                            <input type="text" 
-                                   id="fakultas" 
-                                   name="fakultas" 
-                                   value="{{ auth()->user()->fakultas }}" 
-                                   class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
-                                   placeholder="Contoh: Fakultas Teknik">
+                            <select id="kelas" 
+                                    name="kelas" 
+                                    class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors">
+                                <option value="">Pilih Kelas</option>
+                                <option value="10" {{ auth()->user()->kelas == '10' ? 'selected' : '' }}>10</option>
+                                <option value="11" {{ auth()->user()->kelas == '11' ? 'selected' : '' }}>11</option>
+                                <option value="12" {{ auth()->user()->kelas == '12' ? 'selected' : '' }}>12</option>
+                            </select>
+                            <p class="mt-1 text-xs text-gray-500">
+                                <i class="fas fa-info-circle mr-1"></i> Pilih kelas (10, 11, atau 12) - khusus untuk siswa
+                            </p>
                         </div>
 
-                        <div>
-                            <label for="prodi" class="block text-sm font-medium text-gray-700 mb-2">
-                                Program Studi
+                        <!-- Jurusan - HANYA untuk SISWA -->
+                        <div id="jurusanField">
+                            <label for="jurusan" class="block text-sm font-medium text-gray-700 mb-2">
+                                Jurusan
                             </label>
-                            <input type="text" 
-                                   id="prodi" 
-                                   name="prodi" 
-                                   value="{{ auth()->user()->prodi }}" 
-                                   class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
-                                   placeholder="Contoh: Teknik Informatika">
+                            <select id="jurusan" 
+                                    name="jurusan" 
+                                    class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors">
+                                <option value="">Pilih Jurusan</option>
+                                <option value="RPL" {{ auth()->user()->jurusan == 'RPL' ? 'selected' : '' }}>RPL (Rekayasa Perangkat Lunak)</option>
+                                <option value="MPLB" {{ auth()->user()->jurusan == 'MPLB' ? 'selected' : '' }}>MPLB (Manajemen Perkantoran)</option>
+                                <option value="TKR" {{ auth()->user()->jurusan == 'TKR' ? 'selected' : '' }}>TKR (Teknik Kendaraan Ringan)</option>
+                                <option value="Perhotelan" {{ auth()->user()->jurusan == 'Perhotelan' ? 'selected' : '' }}>Perhotelan</option>
+                            </select>
+                            <p class="mt-1 text-xs text-gray-500">
+                                <i class="fas fa-info-circle mr-1"></i> Pilih jurusan Anda - khusus untuk siswa
+                            </p>
                         </div>
                     </div>
 
@@ -764,107 +600,36 @@
                     <i class="fas fa-key text-primary-600 mr-3"></i>
                     Ubah Password
                 </h3>
-                <button onclick="closePasswordModal()" 
-                        class="text-gray-400 hover:text-gray-600 text-2xl bg-transparent border-0">
-                    &times;
-                </button>
+                <button onclick="closePasswordModal()" class="text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
             </div>
-            
             <div class="p-6">
                 <form id="passwordForm">
                     @csrf
-                    @method('POST')
-                    
                     <div class="space-y-4">
                         <div>
-                            <label for="current_password" class="block text-sm font-medium text-gray-700 mb-2">
-                                Password Lama <span class="text-red-500">*</span>
-                            </label>
-                            <div class="relative">
-                                <input type="password" 
-                                       id="current_password" 
-                                       name="current_password" 
-                                       class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors pr-10"
-                                       required>
-                                <button type="button" 
-                                        onclick="togglePassword('current_password', 'currentPasswordIcon')"
-                                        class="absolute right-3 top-3 text-gray-500 hover:text-gray-700">
-                                    <i class="fas fa-eye" id="currentPasswordIcon"></i>
-                                </button>
-                            </div>
+                            <label for="current_password" class="block text-sm font-medium text-gray-700 mb-2">Password Lama <span class="text-red-500">*</span></label>
+                            <input type="password" id="current_password" name="current_password" class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-primary-500" required>
                             <p class="text-xs text-red-500 mt-1 hidden" id="currentPasswordError"></p>
                         </div>
-
                         <div>
-                            <label for="new_password" class="block text-sm font-medium text-gray-700 mb-2">
-                                Password Baru <span class="text-red-500">*</span>
-                            </label>
-                            <div class="relative">
-                                <input type="password" 
-                                       id="new_password" 
-                                       name="new_password" 
-                                       class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors pr-10"
-                                       required>
-                                <button type="button" 
-                                        onclick="togglePassword('new_password', 'newPasswordIcon')"
-                                        class="absolute right-3 top-3 text-gray-500 hover:text-gray-700">
-                                    <i class="fas fa-eye" id="newPasswordIcon"></i>
-                                </button>
-                            </div>
-                            <div class="mt-2">
-                                <div class="flex items-center text-xs text-gray-500 mb-1">
-                                    <i class="fas fa-info-circle mr-1"></i>
-                                    Password harus mengandung:
-                                </div>
-                                <div class="grid grid-cols-2 gap-2 text-xs">
-                                    <div id="lengthCheck" class="text-gray-500">
-                                        <i class="fas fa-times-circle mr-1 text-red-500"></i> Min. 8 karakter
-                                    </div>
-                                    <div id="uppercaseCheck" class="text-gray-500">
-                                        <i class="fas fa-times-circle mr-1 text-red-500"></i> Huruf besar
-                                    </div>
-                                    <div id="lowercaseCheck" class="text-gray-500">
-                                        <i class="fas fa-times-circle mr-1 text-red-500"></i> Huruf kecil
-                                    </div>
-                                    <div id="numberCheck" class="text-gray-500">
-                                        <i class="fas fa-times-circle mr-1 text-red-500"></i> Angka
-                                    </div>
-                                </div>
+                            <label for="new_password" class="block text-sm font-medium text-gray-700 mb-2">Password Baru <span class="text-red-500">*</span></label>
+                            <input type="password" id="new_password" name="new_password" class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-primary-500" required>
+                            <div class="mt-2 grid grid-cols-2 gap-2 text-xs">
+                                <div id="lengthCheck" class="text-gray-500"><i class="fas fa-times-circle mr-1 text-red-500"></i> Min. 8 karakter</div>
+                                <div id="uppercaseCheck" class="text-gray-500"><i class="fas fa-times-circle mr-1 text-red-500"></i> Huruf besar</div>
+                                <div id="lowercaseCheck" class="text-gray-500"><i class="fas fa-times-circle mr-1 text-red-500"></i> Huruf kecil</div>
+                                <div id="numberCheck" class="text-gray-500"><i class="fas fa-times-circle mr-1 text-red-500"></i> Angka</div>
                             </div>
                         </div>
-
                         <div>
-                            <label for="new_password_confirmation" class="block text-sm font-medium text-gray-700 mb-2">
-                                Konfirmasi Password Baru <span class="text-red-500">*</span>
-                            </label>
-                            <div class="relative">
-                                <input type="password" 
-                                       id="new_password_confirmation" 
-                                       name="new_password_confirmation" 
-                                       class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors pr-10"
-                                       required>
-                                <button type="button" 
-                                        onclick="togglePassword('new_password_confirmation', 'confirmPasswordIcon')"
-                                        class="absolute right-3 top-3 text-gray-500 hover:text-gray-700">
-                                    <i class="fas fa-eye" id="confirmPasswordIcon"></i>
-                                </button>
-                            </div>
+                            <label for="new_password_confirmation" class="block text-sm font-medium text-gray-700 mb-2">Konfirmasi Password Baru <span class="text-red-500">*</span></label>
+                            <input type="password" id="new_password_confirmation" name="new_password_confirmation" class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-primary-500" required>
                             <p class="text-xs text-red-500 mt-1 hidden" id="confirmPasswordError">Password tidak cocok</p>
                         </div>
                     </div>
-
-                    <div class="flex items-center justify-end space-x-3 mt-8 pt-5 border-t border-gray-200">
-                        <button type="button" 
-                                onclick="closePasswordModal()"
-                                class="px-6 py-2.5 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors">
-                            Batal
-                        </button>
-                        <button type="submit" 
-                                id="submitPasswordBtn"
-                                class="px-8 py-2.5 bg-primary-600 hover:bg-primary-700 text-white rounded-lg transition-colors flex items-center">
-                            <i class="fas fa-save mr-2"></i>
-                            Ubah Password
-                        </button>
+                    <div class="flex items-center justify-end space-x-3 mt-8 pt-5 border-t">
+                        <button type="button" onclick="closePasswordModal()" class="px-6 py-2.5 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50">Batal</button>
+                        <button type="submit" id="submitPasswordBtn" class="px-8 py-2.5 bg-primary-600 hover:bg-primary-700 text-white rounded-lg"><i class="fas fa-save mr-2"></i> Ubah Password</button>
                     </div>
                 </form>
             </div>
@@ -874,671 +639,248 @@
 
 <!-- Toast Notifikasi -->
 <div id="toast" class="fixed top-5 right-5 z-50 hidden">
-    <div class="bg-white rounded-xl shadow-2xl border-l-4 border-green-600 p-4 min-w-[320px] transform transition-all translate-x-0">
+    <div class="bg-white rounded-xl shadow-2xl border-l-4 border-green-600 p-4 min-w-[320px]">
         <div class="flex items-start">
-            <div id="toastIcon" class="flex-shrink-0 mr-3">
-                <i class="fas fa-check-circle text-green-500 text-xl"></i>
-            </div>
-            <div class="flex-1">
-                <p id="toastMessage" class="text-sm font-medium text-gray-900"></p>
-            </div>
-            <button onclick="hideToast()" class="ml-4 text-gray-400 hover:text-gray-600">
-                <i class="fas fa-times"></i>
-            </button>
+            <div id="toastIcon" class="flex-shrink-0 mr-3"><i class="fas fa-check-circle text-green-500 text-xl"></i></div>
+            <div class="flex-1"><p id="toastMessage" class="text-sm font-medium text-gray-900"></p></div>
+            <button onclick="hideToast()" class="ml-4 text-gray-400 hover:text-gray-600"><i class="fas fa-times"></i></button>
         </div>
     </div>
 </div>
 
-<!-- Form Delete Photo (hidden) -->
-<form id="deletePhotoForm" method="POST" action="{{ route('profil.delete-photo') }}" class="hidden">
-    @csrf
-    @method('DELETE')
-</form>
+<form id="deletePhotoForm" method="POST" action="{{ route('profil.delete-photo') }}" class="hidden">@csrf @method('DELETE')</form>
 
 @endsection
 
 @push('scripts')
 <script>
-// ==================== TOAST FUNCTIONS ====================
 function showToast(message, type = 'success') {
     const toast = document.getElementById('toast');
     const toastIcon = document.getElementById('toastIcon');
     const toastMessage = document.getElementById('toastMessage');
-    
-    let icon = '';
-    let borderColor = '';
-    
-    switch (type) {
-        case 'success':
-            icon = '<i class="fas fa-check-circle text-green-500 text-xl"></i>';
-            borderColor = 'border-green-600';
-            break;
-        case 'error':
-            icon = '<i class="fas fa-exclamation-circle text-red-500 text-xl"></i>';
-            borderColor = 'border-red-600';
-            break;
-        case 'warning':
-            icon = '<i class="fas fa-exclamation-triangle text-yellow-500 text-xl"></i>';
-            borderColor = 'border-yellow-600';
-            break;
-        default:
-            icon = '<i class="fas fa-info-circle text-blue-500 text-xl"></i>';
-            borderColor = 'border-blue-600';
-    }
-    
+    let icon = '', borderColor = '';
+    if (type === 'success') { icon = '<i class="fas fa-check-circle text-green-500 text-xl"></i>'; borderColor = 'border-green-600'; }
+    else if (type === 'error') { icon = '<i class="fas fa-exclamation-circle text-red-500 text-xl"></i>'; borderColor = 'border-red-600'; }
+    else { icon = '<i class="fas fa-info-circle text-blue-500 text-xl"></i>'; borderColor = 'border-blue-600'; }
     toastIcon.innerHTML = icon;
-    toast.querySelector('.bg-white').className = `bg-white rounded-xl shadow-2xl border-l-4 ${borderColor} p-4 min-w-[320px] transform transition-all translate-x-0`;
+    toast.querySelector('.bg-white').className = `bg-white rounded-xl shadow-2xl border-l-4 ${borderColor} p-4 min-w-[320px]`;
     toastMessage.textContent = message;
-    
     toast.classList.remove('hidden');
-    
-    setTimeout(() => {
-        hideToast();
-    }, 5000);
+    setTimeout(() => { hideToast(); }, 5000);
 }
-
-function hideToast() {
-    document.getElementById('toast').classList.add('hidden');
-}
-
-// ==================== TAB NAVIGATION ====================
+function hideToast() { document.getElementById('toast').classList.add('hidden'); }
 function switchTab(tabName) {
-    document.querySelectorAll('.tab-content').forEach(tab => {
-        tab.classList.add('hidden');
-    });
-    
+    document.querySelectorAll('.tab-content').forEach(tab => tab.classList.add('hidden'));
     document.getElementById('tab' + tabName.charAt(0).toUpperCase() + tabName.slice(1)).classList.remove('hidden');
-    
-    const tabButtons = {
-        pribadi: document.getElementById('tabPribadiBtn'),
-        akademik: document.getElementById('tabAkademikBtn'),
-        status: document.getElementById('tabStatusBtn')
-    };
-    
-    Object.values(tabButtons).forEach(btn => {
-        if (btn) {
-            btn.classList.remove('border-primary-600', 'text-primary-600');
-            btn.classList.add('border-transparent', 'text-gray-500', 'hover:text-gray-700', 'hover:border-gray-300');
-        }
-    });
-    
-    const activeButton = tabButtons[tabName];
-    if (activeButton) {
-        activeButton.classList.remove('border-transparent', 'text-gray-500', 'hover:text-gray-700', 'hover:border-gray-300');
-        activeButton.classList.add('border-primary-600', 'text-primary-600');
-    }
-    
+    const btns = { pribadi: document.getElementById('tabPribadiBtn'), akademik: document.getElementById('tabAkademikBtn'), status: document.getElementById('tabStatusBtn') };
+    Object.values(btns).forEach(btn => { if(btn) { btn.classList.remove('border-primary-600', 'text-primary-600'); btn.classList.add('border-transparent', 'text-gray-500'); } });
+    if(btns[tabName]) { btns[tabName].classList.remove('border-transparent', 'text-gray-500'); btns[tabName].classList.add('border-primary-600', 'text-primary-600'); }
     localStorage.setItem('activeProfileTab', tabName);
 }
+function openUsernameModal() { document.getElementById('usernameModal').classList.remove('hidden'); document.body.style.overflow = 'hidden'; }
+function closeUsernameModal() { document.getElementById('usernameModal').classList.add('hidden'); document.body.style.overflow = 'auto'; }
+function openPribadiModal() { document.getElementById('pribadiModal').classList.remove('hidden'); document.body.style.overflow = 'hidden'; }
+function closePribadiModal() { document.getElementById('pribadiModal').classList.add('hidden'); document.body.style.overflow = 'auto'; }
+function openAkademikModal() { document.getElementById('akademikModal').classList.remove('hidden'); document.body.style.overflow = 'hidden'; }
+function closeAkademikModal() { document.getElementById('akademikModal').classList.add('hidden'); document.body.style.overflow = 'auto'; }
+function openPasswordModal() { document.getElementById('passwordModal').classList.remove('hidden'); document.body.style.overflow = 'hidden'; }
+function closePasswordModal() { document.getElementById('passwordModal').classList.add('hidden'); document.body.style.overflow = 'auto'; }
 
-// ==================== MODAL USERNAME ====================
-let usernameCheckTimeout;
-
-function openUsernameModal() {
-    document.getElementById('usernameModal').classList.remove('hidden');
-    document.body.style.overflow = 'hidden';
-    resetUsernameForm();
-}
-
-function closeUsernameModal() {
-    document.getElementById('usernameModal').classList.add('hidden');
-    document.body.style.overflow = 'auto';
-    resetUsernameForm();
-}
-
-function resetUsernameForm() {
-    document.getElementById('usernameForm').reset();
-    const feedback = document.getElementById('usernameFeedback');
-    feedback.innerHTML = '';
-}
-
-function setExampleUsername(username) {
-    document.getElementById('new_username').value = username;
-    checkUsernameAvailability();
-}
-
-function checkUsernameAvailability() {
-    const username = document.getElementById('new_username').value;
-    const feedback = document.getElementById('usernameFeedback');
+// Fungsi untuk mengontrol tampilan field Kelas dan Jurusan berdasarkan jenis pengaju
+// SISWA: Kelas dan Jurusan WAJIB
+// GURU: SEMBUNYIKAN Kelas dan Jurusan
+// STAF: SEMBUNYIKAN Kelas dan Jurusan
+function toggleAkademikFields(jenisPengaju) {
+    const kelasField = document.getElementById('kelasField');
+    const jurusanField = document.getElementById('jurusanField');
+    const kelasDisplayCard = document.getElementById('kelasDisplayCard');
+    const jurusanDisplayCard = document.getElementById('jurusanDisplayCard');
+    const ringkasanAkademik = document.getElementById('ringkasanAkademik');
     
-    if (username.length < 3) {
-        feedback.innerHTML = '<div class="text-red-500 text-xs"><i class="fas fa-times-circle mr-1"></i> Username minimal 3 karakter</div>';
-        return false;
-    }
+    // Ambil nilai saat ini dari database
+    const currentKelas = "{{ auth()->user()->kelas }}";
+    const currentJurusan = "{{ auth()->user()->jurusan }}";
     
-    // Validasi format huruf dan angka
-    if (!/^(?=.*[a-zA-Z])(?=.*\d)[a-zA-Z0-9]+$/.test(username)) {
-        feedback.innerHTML = '<div class="text-red-500 text-xs"><i class="fas fa-times-circle mr-1"></i> Username harus mengandung huruf DAN angka</div>';
-        return false;
-    }
-    
-    // Tampilkan loading
-    feedback.innerHTML = '<div class="text-blue-500 text-xs"><i class="fas fa-spinner fa-spin mr-1"></i> Memeriksa ketersediaan...</div>';
-    
-    clearTimeout(usernameCheckTimeout);
-    usernameCheckTimeout = setTimeout(() => {
-        fetch('{{ route("profil.check-username") }}?username=' + encodeURIComponent(username), {
-            method: 'GET',
-            headers: {
-                'X-Requested-With': 'XMLHttpRequest',
-                'Accept': 'application/json'
-            }
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.available) {
-                feedback.innerHTML = '<div class="text-green-500 text-xs"><i class="fas fa-check-circle mr-1"></i> ' + data.message + '</div>';
-            } else {
-                feedback.innerHTML = '<div class="text-red-500 text-xs"><i class="fas fa-times-circle mr-1"></i> ' + data.message + '</div>';
-            }
-        })
-        .catch(error => {
-            console.error('Error:', error);
-            feedback.innerHTML = '<div class="text-red-500 text-xs"><i class="fas fa-exclamation-circle mr-1"></i> Gagal memeriksa ketersediaan</div>';
-        });
-    }, 500);
-    
-    return true;
-}
-
-// ==================== MODAL PRIBADI ====================
-function openPribadiModal() {
-    document.getElementById('pribadiModal').classList.remove('hidden');
-    document.body.style.overflow = 'hidden';
-}
-
-function closePribadiModal() {
-    document.getElementById('pribadiModal').classList.add('hidden');
-    document.body.style.overflow = 'auto';
-}
-
-// ==================== MODAL AKADEMIK ====================
-function openAkademikModal() {
-    document.getElementById('akademikModal').classList.remove('hidden');
-    document.body.style.overflow = 'hidden';
-}
-
-function closeAkademikModal() {
-    document.getElementById('akademikModal').classList.add('hidden');
-    document.body.style.overflow = 'auto';
-}
-
-// ==================== MODAL PASSWORD ====================
-function openPasswordModal() {
-    document.getElementById('passwordModal').classList.remove('hidden');
-    document.body.style.overflow = 'hidden';
-    resetPasswordForm();
-}
-
-function closePasswordModal() {
-    document.getElementById('passwordModal').classList.add('hidden');
-    document.body.style.overflow = 'auto';
-    resetPasswordForm();
-}
-
-function resetPasswordForm() {
-    document.getElementById('passwordForm').reset();
-    document.getElementById('currentPasswordError').classList.add('hidden');
-    document.getElementById('confirmPasswordError').classList.add('hidden');
-    
-    document.querySelectorAll('#lengthCheck, #uppercaseCheck, #lowercaseCheck, #numberCheck').forEach(el => {
-        el.innerHTML = el.innerHTML.replace('fa-check-circle', 'fa-times-circle');
-        el.classList.remove('text-green-600');
-        el.classList.add('text-gray-500');
-    });
-}
-
-// ==================== PASSWORD STRENGTH CHECK ====================
-function checkPasswordStrength(password) {
-    const lengthCheck = document.getElementById('lengthCheck');
-    const uppercaseCheck = document.getElementById('uppercaseCheck');
-    const lowercaseCheck = document.getElementById('lowercaseCheck');
-    const numberCheck = document.getElementById('numberCheck');
-    
-    if (password.length >= 8) {
-        lengthCheck.innerHTML = '<i class="fas fa-check-circle mr-1 text-green-500"></i> Min. 8 karakter';
-        lengthCheck.classList.add('text-green-600');
-        lengthCheck.classList.remove('text-gray-500');
-    } else {
-        lengthCheck.innerHTML = '<i class="fas fa-times-circle mr-1 text-red-500"></i> Min. 8 karakter';
-        lengthCheck.classList.remove('text-green-600');
-        lengthCheck.classList.add('text-gray-500');
-    }
-    
-    if (/[A-Z]/.test(password)) {
-        uppercaseCheck.innerHTML = '<i class="fas fa-check-circle mr-1 text-green-500"></i> Huruf besar';
-        uppercaseCheck.classList.add('text-green-600');
-        uppercaseCheck.classList.remove('text-gray-500');
-    } else {
-        uppercaseCheck.innerHTML = '<i class="fas fa-times-circle mr-1 text-red-500"></i> Huruf besar';
-        uppercaseCheck.classList.remove('text-green-600');
-        uppercaseCheck.classList.add('text-gray-500');
-    }
-    
-    if (/[a-z]/.test(password)) {
-        lowercaseCheck.innerHTML = '<i class="fas fa-check-circle mr-1 text-green-500"></i> Huruf kecil';
-        lowercaseCheck.classList.add('text-green-600');
-        lowercaseCheck.classList.remove('text-gray-500');
-    } else {
-        lowercaseCheck.innerHTML = '<i class="fas fa-times-circle mr-1 text-red-500"></i> Huruf kecil';
-        lowercaseCheck.classList.remove('text-green-600');
-        lowercaseCheck.classList.add('text-gray-500');
-    }
-    
-    if (/[0-9]/.test(password)) {
-        numberCheck.innerHTML = '<i class="fas fa-check-circle mr-1 text-green-500"></i> Angka';
-        numberCheck.classList.add('text-green-600');
-        numberCheck.classList.remove('text-gray-500');
-    } else {
-        numberCheck.innerHTML = '<i class="fas fa-times-circle mr-1 text-red-500"></i> Angka';
-        numberCheck.classList.remove('text-green-600');
-        numberCheck.classList.add('text-gray-500');
-    }
-}
-
-// ==================== UPLOAD FOTO PROFIL ====================
-document.getElementById('photoUpload').addEventListener('change', function(e) {
-    const file = this.files[0];
-    if (!file) return;
-    
-    const validTypes = ['image/jpeg', 'image/png', 'image/jpg', 'image/gif'];
-    if (!validTypes.includes(file.type)) {
-        showToast('Format file tidak didukung. Gunakan JPG, PNG, atau GIF', 'error');
-        return;
-    }
-    
-    if (file.size > 2 * 1024 * 1024) {
-        showToast('Ukuran file maksimal 2MB', 'error');
-        return;
-    }
-    
-    document.getElementById('uploadProgress').classList.remove('hidden');
-    
-    const formData = new FormData();
-    formData.append('foto', file);
-    formData.append('_token', '{{ csrf_token() }}');
-    
-    fetch('{{ route("profil.upload-photo") }}', {
-        method: 'POST',
-        headers: {
-            'X-CSRF-TOKEN': '{{ csrf_token() }}',
-            'Accept': 'application/json'
-        },
-        body: formData
-    })
-    .then(response => response.json())
-    .then(data => {
-        document.getElementById('uploadProgress').classList.add('hidden');
+    if (jenisPengaju === 'siswa') {
+        // Siswa: Kelas dan Jurusan WAJIB diisi
+        if (kelasField) kelasField.style.display = 'block';
+        if (jurusanField) jurusanField.style.display = 'block';
+        if (kelasDisplayCard) kelasDisplayCard.style.display = 'flex';
+        if (jurusanDisplayCard) jurusanDisplayCard.style.display = 'flex';
         
-        if (data.success) {
-            const container = document.getElementById('profileImageContainer');
-            const placeholder = document.getElementById('profileImagePlaceholder');
-            const existingImg = document.getElementById('profileImage');
-            
-            if (existingImg) {
-                existingImg.src = data.photo_url + '?t=' + new Date().getTime();
-            } else {
-                if (placeholder) placeholder.remove();
-                const img = document.createElement('img');
-                img.id = 'profileImage';
-                img.className = 'w-full h-full object-cover';
-                img.src = data.photo_url + '?t=' + new Date().getTime();
-                img.alt = '{{ auth()->user()->name }}';
-                container.innerHTML = '';
-                container.appendChild(img);
-            }
-            
-            if (!document.querySelector('button[onclick="deletePhoto()"]')) {
-                const deleteBtn = document.createElement('button');
-                deleteBtn.className = 'absolute -top-2 -right-2 w-10 h-10 bg-red-500 rounded-full flex items-center justify-center shadow-lg hover:shadow-xl transition-shadow duration-200 cursor-pointer group';
-                deleteBtn.setAttribute('onclick', 'deletePhoto()');
-                deleteBtn.innerHTML = '<i class="fas fa-trash text-white group-hover:scale-110 transition-transform"></i>';
-                document.querySelector('.relative.group').appendChild(deleteBtn);
-            }
-            
-            showToast('Foto profil berhasil diperbarui', 'success');
-        } else {
-            showToast(data.message || 'Gagal mengupload foto', 'error');
+        // Update ringkasan
+        if (ringkasanAkademik) {
+            ringkasanAkademik.innerHTML = `Anda terdaftar sebagai siswa ${currentJurusan ? 'Jurusan ' + currentJurusan : ''} ${currentKelas ? 'Kelas ' + currentKelas : ''}.`;
         }
-    })
-    .catch(error => {
-        console.error('Error:', error);
+        
+        // Buat field required
+        document.getElementById('kelas')?.setAttribute('required', 'required');
+        document.getElementById('jurusan')?.setAttribute('required', 'required');
+        
+    } else if (jenisPengaju === 'guru') {
+        // Guru: SEMBUNYIKAN Kelas dan Jurusan
+        if (kelasField) kelasField.style.display = 'none';
+        if (jurusanField) jurusanField.style.display = 'none';
+        if (kelasDisplayCard) kelasDisplayCard.style.display = 'none';
+        if (jurusanDisplayCard) jurusanDisplayCard.style.display = 'none';
+        
+        // Update ringkasan
+        if (ringkasanAkademik) {
+            ringkasanAkademik.innerHTML = `Anda terdaftar sebagai guru.`;
+        }
+        
+        // Hapus required
+        document.getElementById('kelas')?.removeAttribute('required');
+        document.getElementById('jurusan')?.removeAttribute('required');
+        
+    } else if (jenisPengaju === 'staf') {
+        // Staf: SEMBUNYIKAN Kelas dan Jurusan
+        if (kelasField) kelasField.style.display = 'none';
+        if (jurusanField) jurusanField.style.display = 'none';
+        if (kelasDisplayCard) kelasDisplayCard.style.display = 'none';
+        if (jurusanDisplayCard) jurusanDisplayCard.style.display = 'none';
+        
+        // Update ringkasan
+        if (ringkasanAkademik) {
+            ringkasanAkademik.innerHTML = `Anda terdaftar sebagai staf.`;
+        }
+        
+        // Hapus required
+        document.getElementById('kelas')?.removeAttribute('required');
+        document.getElementById('jurusan')?.removeAttribute('required');
+        
+    } else {
+        // Default: tampilkan semua
+        if (kelasField) kelasField.style.display = 'block';
+        if (jurusanField) jurusanField.style.display = 'block';
+    }
+}
+
+// Update tampilan display card berdasarkan data
+function updateDisplayCards() {
+    const jenisPengaju = "{{ auth()->user()->jenis_pengaju }}";
+    const currentKelas = "{{ auth()->user()->kelas }}";
+    const currentJurusan = "{{ auth()->user()->jurusan }}";
+    
+    document.getElementById('kelasDisplayValue').innerHTML = currentKelas || '-';
+    document.getElementById('jurusanDisplayValue').innerHTML = currentJurusan || '-';
+    
+    toggleAkademikFields(jenisPengaju);
+}
+
+function checkPasswordStrength(password) {
+    const checks = { length: document.getElementById('lengthCheck'), uppercase: document.getElementById('uppercaseCheck'), lowercase: document.getElementById('lowercaseCheck'), number: document.getElementById('numberCheck') };
+    if(password.length >= 8) { checks.length.innerHTML = '<i class="fas fa-check-circle mr-1 text-green-500"></i> Min. 8 karakter'; checks.length.classList.add('text-green-600'); }
+    else { checks.length.innerHTML = '<i class="fas fa-times-circle mr-1 text-red-500"></i> Min. 8 karakter'; checks.length.classList.remove('text-green-600'); }
+    if(/[A-Z]/.test(password)) { checks.uppercase.innerHTML = '<i class="fas fa-check-circle mr-1 text-green-500"></i> Huruf besar'; checks.uppercase.classList.add('text-green-600'); }
+    else { checks.uppercase.innerHTML = '<i class="fas fa-times-circle mr-1 text-red-500"></i> Huruf besar'; checks.uppercase.classList.remove('text-green-600'); }
+    if(/[a-z]/.test(password)) { checks.lowercase.innerHTML = '<i class="fas fa-check-circle mr-1 text-green-500"></i> Huruf kecil'; checks.lowercase.classList.add('text-green-600'); }
+    else { checks.lowercase.innerHTML = '<i class="fas fa-times-circle mr-1 text-red-500"></i> Huruf kecil'; checks.lowercase.classList.remove('text-green-600'); }
+    if(/[0-9]/.test(password)) { checks.number.innerHTML = '<i class="fas fa-check-circle mr-1 text-green-500"></i> Angka'; checks.number.classList.add('text-green-600'); }
+    else { checks.number.innerHTML = '<i class="fas fa-times-circle mr-1 text-red-500"></i> Angka'; checks.number.classList.remove('text-green-600'); }
+}
+
+document.getElementById('photoUpload')?.addEventListener('change', function(e) {
+    const file = this.files[0]; if(!file) return;
+    if(!['image/jpeg','image/png','image/jpg','image/gif'].includes(file.type)) { showToast('Format file tidak didukung', 'error'); return; }
+    if(file.size > 2*1024*1024) { showToast('Ukuran file maksimal 2MB', 'error'); return; }
+    document.getElementById('uploadProgress').classList.remove('hidden');
+    const formData = new FormData(); formData.append('foto', file); formData.append('_token', '{{ csrf_token() }}');
+    fetch('{{ route("profil.upload-photo") }}', { method: 'POST', headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json' }, body: formData })
+    .then(r => r.json()).then(data => {
         document.getElementById('uploadProgress').classList.add('hidden');
-        showToast('Terjadi kesalahan saat mengupload foto', 'error');
-    });
+        if(data.success) { location.reload(); showToast('Foto profil berhasil diperbarui', 'success'); }
+        else { showToast(data.message || 'Gagal mengupload foto', 'error'); }
+    }).catch(() => { document.getElementById('uploadProgress').classList.add('hidden'); showToast('Terjadi kesalahan', 'error'); });
 });
 
-// ==================== PASSWORD VISIBILITY TOGGLE ====================
-function togglePassword(inputId, iconId) {
-    const input = document.getElementById(inputId);
-    const icon = document.getElementById(iconId);
-    
-    if (input.type === 'password') {
-        input.type = 'text';
-        icon.classList.remove('fa-eye');
-        icon.classList.add('fa-eye-slash');
-    } else {
-        input.type = 'password';
-        icon.classList.remove('fa-eye-slash');
-        icon.classList.add('fa-eye');
-    }
-}
-
-// ==================== FORM SUBMISSION ====================
 document.addEventListener('DOMContentLoaded', function() {
-    // Username form submission
-    const usernameForm = document.getElementById('usernameForm');
-    if (usernameForm) {
-        const usernameInput = document.getElementById('new_username');
-        
-        usernameInput.addEventListener('input', function() {
-            checkUsernameAvailability();
-        });
-        
-        usernameForm.addEventListener('submit', function(e) {
-            e.preventDefault();
-            
-            const newUsername = usernameInput.value;
-            
-            // Validasi akhir
-            if (newUsername.length < 3) {
-                showToast('Username minimal 3 karakter', 'error');
-                return;
-            }
-            
-            if (!/^(?=.*[a-zA-Z])(?=.*\d)[a-zA-Z0-9]+$/.test(newUsername)) {
-                showToast('Username harus mengandung huruf DAN angka', 'error');
-                return;
-            }
-            
-            const submitBtn = document.getElementById('submitUsernameBtn');
-            submitBtn.disabled = true;
-            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Memproses...';
-            
-            fetch('{{ route("profil.update-username") }}', {
-                method: 'PUT',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                    'Accept': 'application/json'
-                },
-                body: JSON.stringify({
-                    username: newUsername
-                })
-            })
-            .then(response => response.json())
-            .then(data => {
-                submitBtn.disabled = false;
-                submitBtn.innerHTML = '<i class="fas fa-save mr-2"></i> Simpan Username';
-                
-                if (data.success) {
-                    showToast(data.message || 'Username berhasil diperbarui!', 'success');
-                    closeUsernameModal();
-                    setTimeout(() => {
-                        location.reload();
-                    }, 1500);
-                } else {
-                    if (data.errors) {
-                        const firstError = Object.values(data.errors)[0];
-                        showToast(firstError[0], 'error');
-                    } else {
-                        showToast(data.message || 'Gagal memperbarui username', 'error');
-                    }
-                }
-            })
-            .catch(error => {
-                console.error('Error:', error);
-                submitBtn.disabled = false;
-                submitBtn.innerHTML = '<i class="fas fa-save mr-2"></i> Simpan Username';
-                showToast('Terjadi kesalahan saat memperbarui username', 'error');
-            });
-        });
-    }
-
-    // Pribadi form submission
-    const pribadiForm = document.getElementById('pribadiForm');
-    if (pribadiForm) {
-        pribadiForm.addEventListener('submit', function(e) {
-            e.preventDefault();
-            
-            const formData = new FormData(this);
-            
-            fetch(this.action, {
-                method: 'POST',
-                headers: {
-                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                    'Accept': 'application/json'
-                },
-                body: formData
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    showToast(data.message || 'Data pribadi berhasil diperbarui', 'success');
-                    closePribadiModal();
-                    setTimeout(() => {
-                        location.reload();
-                    }, 1500);
-                } else {
-                    showToast(data.message || 'Gagal memperbarui data', 'error');
-                }
-            })
-            .catch(error => {
-                console.error('Error:', error);
-                showToast('Terjadi kesalahan saat memperbarui data', 'error');
-            });
-        });
-    }
-
-    // Akademik form submission
-    const akademikForm = document.getElementById('akademikForm');
-    if (akademikForm) {
-        akademikForm.addEventListener('submit', function(e) {
-            e.preventDefault();
-            
-            const formData = new FormData(this);
-            
-            fetch(this.action, {
-                method: 'POST',
-                headers: {
-                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                    'Accept': 'application/json'
-                },
-                body: formData
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    showToast(data.message || 'Data akademik berhasil diperbarui', 'success');
-                    closeAkademikModal();
-                    setTimeout(() => {
-                        location.reload();
-                    }, 1500);
-                } else {
-                    showToast(data.message || 'Gagal memperbarui data', 'error');
-                }
-            })
-            .catch(error => {
-                console.error('Error:', error);
-                showToast('Terjadi kesalahan saat memperbarui data', 'error');
-            });
-        });
-    }
-
-    // Password form submission
-    const passwordForm = document.getElementById('passwordForm');
-    if (passwordForm) {
-        document.getElementById('new_password').addEventListener('input', function() {
-            checkPasswordStrength(this.value);
-        });
-        
-        document.getElementById('new_password_confirmation').addEventListener('input', function() {
-            const newPass = document.getElementById('new_password').value;
-            const confirmPass = this.value;
-            const errorEl = document.getElementById('confirmPasswordError');
-            
-            if (newPass !== confirmPass) {
-                errorEl.classList.remove('hidden');
-            } else {
-                errorEl.classList.add('hidden');
-            }
-        });
-        
-        passwordForm.addEventListener('submit', function(e) {
-            e.preventDefault();
-            
-            const newPass = document.getElementById('new_password').value;
-            const confirmPass = document.getElementById('new_password_confirmation').value;
-            
-            if (newPass !== confirmPass) {
-                document.getElementById('confirmPasswordError').classList.remove('hidden');
-                return;
-            }
-            
-            if (newPass.length < 8 || !/[A-Z]/.test(newPass) || !/[a-z]/.test(newPass) || !/[0-9]/.test(newPass)) {
-                showToast('Password harus memenuhi semua kriteria keamanan', 'error');
-                return;
-            }
-            
-            const formData = new FormData(this);
-            
-            const submitBtn = document.getElementById('submitPasswordBtn');
-            submitBtn.disabled = true;
-            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Memproses...';
-            
-            fetch('{{ route("profil.change-password") }}', {
-                method: 'POST',
-                headers: {
-                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                    'Accept': 'application/json'
-                },
-                body: formData
-            })
-            .then(response => response.json())
-            .then(data => {
-                submitBtn.disabled = false;
-                submitBtn.innerHTML = '<i class="fas fa-save mr-2"></i> Ubah Password';
-                
-                if (data.success) {
-                    showToast(data.message || 'Password berhasil diubah', 'success');
-                    closePasswordModal();
-                } else {
-                    if (data.errors && data.errors.current_password) {
-                        document.getElementById('currentPasswordError').textContent = data.errors.current_password[0];
-                        document.getElementById('currentPasswordError').classList.remove('hidden');
-                    } else {
-                        showToast(data.message || 'Gagal mengubah password', 'error');
-                    }
-                }
-            })
-            .catch(error => {
-                console.error('Error:', error);
-                submitBtn.disabled = false;
-                submitBtn.innerHTML = '<i class="fas fa-save mr-2"></i> Ubah Password';
-                showToast('Terjadi kesalahan saat mengubah password', 'error');
-            });
-        });
-    }
-
     const activeTab = localStorage.getItem('activeProfileTab') || 'pribadi';
     switchTab(activeTab);
     
-    document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape') {
-            closePribadiModal();
-            closeAkademikModal();
-            closePasswordModal();
-            closeUsernameModal();
-        }
+    // Update display cards
+    updateDisplayCards();
+    
+    // Event listener untuk perubahan jenis pengaju di modal akademik
+    const jenisPengajuSelect = document.getElementById('jenis_pengaju');
+    if (jenisPengajuSelect) {
+        jenisPengajuSelect.addEventListener('change', function() {
+            toggleAkademikFields(this.value);
+        });
+    }
+    
+    document.getElementById('usernameForm')?.addEventListener('submit', function(e) {
+        e.preventDefault();
+        const newUsername = document.getElementById('new_username').value;
+        if(newUsername.length < 3) { showToast('Username minimal 3 karakter', 'error'); return; }
+        if(!/^(?=.*[a-zA-Z])(?=.*\d)[a-zA-Z0-9]+$/.test(newUsername)) { showToast('Username harus mengandung huruf DAN angka', 'error'); return; }
+        const btn = document.getElementById('submitUsernameBtn'); btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Memproses...';
+        fetch('{{ route("profil.update-username") }}', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' }, body: JSON.stringify({ username: newUsername }) })
+        .then(r => r.json()).then(data => { btn.disabled = false; btn.innerHTML = '<i class="fas fa-save mr-2"></i> Simpan Username';
+            if(data.success) { showToast('Username berhasil diperbarui!', 'success'); closeUsernameModal(); setTimeout(() => location.reload(), 1500); }
+            else { showToast(data.errors ? Object.values(data.errors)[0][0] : 'Gagal', 'error'); }
+        }).catch(() => { btn.disabled = false; btn.innerHTML = '<i class="fas fa-save mr-2"></i> Simpan Username'; showToast('Terjadi kesalahan', 'error'); });
     });
     
-    window.addEventListener('click', function(e) {
-        const pribadiModal = document.getElementById('pribadiModal');
-        const akademikModal = document.getElementById('akademikModal');
-        const passwordModal = document.getElementById('passwordModal');
-        const usernameModal = document.getElementById('usernameModal');
-        
-        if (e.target === pribadiModal) {
-            closePribadiModal();
-        }
-        if (e.target === akademikModal) {
-            closeAkademikModal();
-        }
-        if (e.target === passwordModal) {
-            closePasswordModal();
-        }
-        if (e.target === usernameModal) {
-            closeUsernameModal();
-        }
+    document.getElementById('pribadiForm')?.addEventListener('submit', function(e) {
+        e.preventDefault();
+        fetch(this.action, { method: 'POST', headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json' }, body: new FormData(this) })
+        .then(r => r.json()).then(data => { if(data.success) { showToast('Data pribadi berhasil diperbarui', 'success'); closePribadiModal(); setTimeout(() => location.reload(), 1500); } else { showToast(data.message || 'Gagal', 'error'); } })
+        .catch(() => showToast('Terjadi kesalahan', 'error'));
     });
-
-    @if(session('success'))
-        showToast("{{ session('success') }}", 'success');
-    @endif
-
-    @if(session('error'))
-        showToast("{{ session('error') }}", 'error');
-    @endif
+    
+    document.getElementById('akademikForm')?.addEventListener('submit', function(e) {
+        e.preventDefault();
+        // Validasi tambahan untuk siswa
+        const jenisPengaju = document.getElementById('jenis_pengaju').value;
+        if (jenisPengaju === 'siswa') {
+            const kelas = document.getElementById('kelas').value;
+            const jurusan = document.getElementById('jurusan').value;
+            if (!kelas) { showToast('Kelas wajib diisi untuk siswa', 'error'); return; }
+            if (!jurusan) { showToast('Jurusan wajib diisi untuk siswa', 'error'); return; }
+        }
+        
+        fetch(this.action, { method: 'POST', headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json' }, body: new FormData(this) })
+        .then(r => r.json()).then(data => { 
+            if(data.success) { 
+                showToast('Data akademik berhasil diperbarui', 'success'); 
+                closeAkademikModal(); 
+                setTimeout(() => location.reload(), 1500); 
+            } else { 
+                showToast(data.message || 'Gagal', 'error'); 
+            } 
+        })
+        .catch(() => showToast('Terjadi kesalahan', 'error'));
+    });
+    
+    document.getElementById('passwordForm')?.addEventListener('submit', function(e) {
+        e.preventDefault();
+        const newPass = document.getElementById('new_password').value;
+        const confirmPass = document.getElementById('new_password_confirmation').value;
+        if(newPass !== confirmPass) { document.getElementById('confirmPasswordError').classList.remove('hidden'); return; }
+        if(newPass.length < 8 || !/[A-Z]/.test(newPass) || !/[a-z]/.test(newPass) || !/[0-9]/.test(newPass)) { showToast('Password harus memenuhi semua kriteria', 'error'); return; }
+        const btn = document.getElementById('submitPasswordBtn'); btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Memproses...';
+        fetch('{{ route("profil.change-password") }}', { method: 'POST', headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json' }, body: new FormData(this) })
+        .then(r => r.json()).then(data => { btn.disabled = false; btn.innerHTML = '<i class="fas fa-save mr-2"></i> Ubah Password';
+            if(data.success) { showToast('Password berhasil diubah', 'success'); closePasswordModal(); }
+            else { if(data.errors?.current_password) document.getElementById('currentPasswordError').textContent = data.errors.current_password[0]; document.getElementById('currentPasswordError').classList.remove('hidden'); showToast(data.message || 'Gagal', 'error'); }
+        }).catch(() => { btn.disabled = false; btn.innerHTML = '<i class="fas fa-save mr-2"></i> Ubah Password'; showToast('Terjadi kesalahan', 'error'); });
+    });
+    
+    document.getElementById('new_password')?.addEventListener('input', function() { checkPasswordStrength(this.value); });
+    
+    @if(session('success')) showToast("{{ session('success') }}", 'success'); @endif
+    @if(session('error')) showToast("{{ session('error') }}", 'error'); @endif
 });
 </script>
 @endpush
 
 @push('styles')
 <style>
-    .tab-content {
-        transition: opacity 0.3s ease-in-out;
-    }
-    
-    #pribadiModal, #akademikModal, #passwordModal, #usernameModal {
-        transition: opacity 0.3s ease;
-    }
-    
-    #pribadiModal .bg-white, #akademikModal .bg-white, #passwordModal .bg-white, #usernameModal .bg-white {
-        animation: slideIn 0.3s ease-out;
-    }
-    
-    @keyframes slideIn {
-        from {
-            transform: translateY(-50px);
-            opacity: 0;
-        }
-        to {
-            transform: translateY(0);
-            opacity: 1;
-        }
-    }
-    
-    #toast {
-        animation: slideInRight 0.3s ease-out;
-    }
-    
-    @keyframes slideInRight {
-        from {
-            transform: translateX(100%);
-            opacity: 0;
-        }
-        to {
-            transform: translateX(0);
-            opacity: 1;
-        }
-    }
-    
-    .example-username {
-        cursor: pointer;
-        transition: all 0.2s;
-    }
-    
-    .example-username:hover {
-        background-color: #d1fae5 !important;
-        transform: scale(1.05);
-    }
-    
-    @media (max-width: 768px) {
-        .tab-buttons button {
-            flex: 1 1 auto;
-            padding: 12px 8px;
-            font-size: 12px;
-        }
-    }
+    .tab-content { transition: opacity 0.3s ease-in-out; }
+    #pribadiModal .bg-white, #akademikModal .bg-white, #passwordModal .bg-white, #usernameModal .bg-white { animation: slideIn 0.3s ease-out; }
+    @keyframes slideIn { from { transform: translateY(-50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    #toast { animation: slideInRight 0.3s ease-out; }
+    @keyframes slideInRight { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
 </style>
 @endpush

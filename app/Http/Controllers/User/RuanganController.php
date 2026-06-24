@@ -4,10 +4,12 @@ namespace App\Http\Controllers\User;
 
 use App\Http\Controllers\Controller;
 use App\Models\Ruangan;
+use App\Models\Wishlist;
 use App\Models\PeminjamanRuangan;
 use App\Models\Jadwal;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
 
 class RuanganController extends Controller
@@ -55,6 +57,26 @@ class RuanganController extends Controller
         // Pagination
         $ruangan = $query->paginate(12)->withQueryString();
         
+        // ========== TAMBAHKAN INFORMASI WISHLIST ==========
+        $wishlistIds = [];
+        $wishlistCount = 0;
+        
+        if (Auth::check()) {
+            // Ambil semua ID ruangan yang ada di wishlist user
+            $wishlistIds = Wishlist::where('user_id', Auth::id())
+                ->pluck('ruangan_id')
+                ->toArray();
+            
+            // Hitung total wishlist user
+            $wishlistCount = count($wishlistIds);
+            
+            // Tambahkan properti is_wishlisted ke setiap ruangan
+            foreach ($ruangan as $room) {
+                $room->is_wishlisted = in_array($room->id, $wishlistIds);
+            }
+        }
+        // ===============================================
+        
         // Statistics
         $stats = [
             'total' => Ruangan::count(),
@@ -69,7 +91,8 @@ class RuanganController extends Controller
         // Get unique locations for filter
         $locations = Ruangan::select('lokasi')->whereNotNull('lokasi')->distinct()->get();
         
-        return view('user.ruangan.index', compact('ruangan', 'stats', 'locations'));
+        // Kirim wishlistCount ke view
+        return view('user.ruangan.index', compact('ruangan', 'stats', 'locations', 'wishlistCount'));
     }
     
     public function show($id)
@@ -81,6 +104,14 @@ class RuanganController extends Controller
                   ->orderBy('jam_mulai', 'asc')
                   ->limit(10);
         }])->findOrFail($id);
+        
+        // ========== TAMBAHKAN INFORMASI WISHLIST ==========
+        if (Auth::check()) {
+            $ruangan->is_wishlisted = Wishlist::where('user_id', Auth::id())
+                ->where('ruangan_id', $id)
+                ->exists();
+        }
+        // ===============================================
         
         // Ambil statistik penggunaan bulan ini
         $usageStats = $ruangan->getUsageStats();
@@ -139,10 +170,21 @@ class RuanganController extends Controller
             ->limit(3)
             ->get();
         
+        // Tambahkan status wishlist untuk related rooms
+        if (Auth::check() && $relatedRooms->isNotEmpty()) {
+            $wishlistIds = Wishlist::where('user_id', Auth::id())
+                ->pluck('ruangan_id')
+                ->toArray();
+            
+            foreach ($relatedRooms as $room) {
+                $room->is_wishlisted = in_array($room->id, $wishlistIds);
+            }
+        }
+        
         return view('user.ruangan.show', compact(
             'ruangan', 
             'usageStats', 
-            'jadwal', // Kirim $jadwal bukan $jadwalKantor
+            'jadwal',
             'relatedRooms'
         ));
     }
@@ -276,10 +318,14 @@ class RuanganController extends Controller
                 ];
             }
             
+            // Cari alternatif waktu
+            $alternatives = $this->findAlternativeTimes($ruangan, $request->tanggal, $request->jam_mulai, $request->jam_selesai);
+            
             $response = [
                 'success' => false,
                 'message' => 'Ruangan tidak tersedia pada tanggal dan jam yang diminta.',
                 'conflict' => $conflictData,
+                'alternatives' => $alternatives,
                 'status_ruangan' => $ruangan->status,
                 'status_label' => $ruangan->status_label
             ];

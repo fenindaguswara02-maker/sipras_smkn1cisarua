@@ -66,9 +66,15 @@
                             <span class="font-medium">Home</span>
                         </a>
 
-                        <a href="{{ route('user.ruangan.index') }}" class="flex items-center space-x-2 px-4 py-2 rounded-lg {{ request()->routeIs('user.peminjaman-ruangan.create') ? 'bg-blue-700 bg-opacity-50' : 'hover:bg-blue-700 hover:bg-opacity-30' }} transition-all duration-200">
+                        <a href="{{ route('user.ruangan.index') }}" class="flex items-center space-x-2 px-4 py-2 rounded-lg {{ request()->routeIs('user.ruangan.index') ? 'bg-blue-700 bg-opacity-50' : 'hover:bg-blue-700 hover:bg-opacity-30' }} transition-all duration-200">
                             <i class="fas fa-door-open w-5"></i>
                             <span class="font-medium">Ruangan</span>
+                        </a>
+
+                        <!-- MENU ALAT (DITAMBAHKAN) -->
+                        <a href="{{ route('user.alat.index') }}" class="flex items-center space-x-2 px-4 py-2 rounded-lg {{ request()->routeIs('user.alat.*') ? 'bg-blue-700 bg-opacity-50' : 'hover:bg-blue-700 hover:bg-opacity-30' }} transition-all duration-200">
+                            <i class="fas fa-tools w-5"></i>
+                            <span class="font-medium">Alat</span>
                         </a>
 
                         <a href="{{ route('user.peminjaman-ruangan.riwayat') }}" class="flex items-center space-x-2 px-4 py-2 rounded-lg {{ request()->routeIs('user.peminjaman-ruangan.riwayat') ? 'bg-blue-700 bg-opacity-50' : 'hover:bg-blue-700 hover:bg-opacity-30' }} transition-all duration-200">
@@ -232,9 +238,15 @@
                         <span class="font-medium">Home</span>
                     </a>
 
-                    <a href="{{ route('user.ruangan.index') }}" class="flex items-center space-x-3 p-3 hover:bg-primary-600 rounded-lg transition-colors {{ request()->routeIs('user.peminjaman-ruangan.create') ? 'bg-primary-600' : '' }}" onclick="closeMobileMenu()">
+                    <a href="{{ route('user.ruangan.index') }}" class="flex items-center space-x-3 p-3 hover:bg-primary-600 rounded-lg transition-colors {{ request()->routeIs('user.ruangan.index') ? 'bg-primary-600' : '' }}" onclick="closeMobileMenu()">
                         <i class="fas fa-door-open w-5"></i>
                         <span class="font-medium">Ruangan</span>
+                    </a>
+
+                    <!-- MENU ALAT (DITAMBAHKAN) - MOBILE -->
+                    <a href="{{ route('user.alat.index') }}" class="flex items-center space-x-3 p-3 hover:bg-primary-600 rounded-lg transition-colors {{ request()->routeIs('user.alat.*') ? 'bg-primary-600' : '' }}" onclick="closeMobileMenu()">
+                        <i class="fas fa-tools w-5"></i>
+                        <span class="font-medium">Alat</span>
                     </a>
 
                     <a href="{{ route('user.peminjaman-ruangan.riwayat') }}" class="flex items-center space-x-3 p-3 hover:bg-primary-600 rounded-lg transition-colors {{ request()->routeIs('user.peminjaman-ruangan.riwayat') ? 'bg-primary-600' : '' }}" onclick="closeMobileMenu()">
@@ -386,9 +398,14 @@
                     <i class="fas fa-home mb-1 text-lg"></i>
                     <span class="text-xs">Home</span>
                 </a>
-                <a href="{{ route('user.ruangan.index') }}" class="flex flex-col items-center text-center {{ request()->routeIs('user.peminjaman-ruangan.create') ? 'text-primary-600 font-semibold' : 'text-gray-600' }}">
+                <a href="{{ route('user.ruangan.index') }}" class="flex flex-col items-center text-center {{ request()->routeIs('user.ruangan.index') ? 'text-primary-600 font-semibold' : 'text-gray-600' }}">
                     <i class="fas fa-door-open mb-1 text-lg"></i>
                     <span class="text-xs">Ruangan</span>
+                </a>
+                <!-- MENU ALAT (DITAMBAHKAN) - BOTTOM NAVIGATION -->
+                <a href="{{ route('user.alat.index') }}" class="flex flex-col items-center text-center {{ request()->routeIs('user.alat.*') ? 'text-primary-600 font-semibold' : 'text-gray-600' }}">
+                    <i class="fas fa-tools mb-1 text-lg"></i>
+                    <span class="text-xs">Alat</span>
                 </a>
                 <a href="{{ route('user.peminjaman-ruangan.riwayat') }}" class="flex flex-col items-center text-center {{ request()->routeIs('user.peminjaman-ruangan.riwayat') ? 'text-primary-600 font-semibold' : 'text-gray-600' }}">
                     <i class="fas fa-history mb-1 text-lg"></i>

@@ -67,9 +67,10 @@ return [
     | will be used by the PHP date and date-time functions. We have gone
     | ahead and set this to a sensible default for you out of the box.
     |
+    | PERUBAHAN: Ubah dari 'UTC' menjadi 'Asia/Jakarta' (WIB)
     */
 
-    'timezone' => 'UTC',
+    'timezone' => 'Asia/Jakarta',  // ← UBAH INI DARI 'UTC'
 
     /*
     |--------------------------------------------------------------------------
@@ -82,7 +83,8 @@ return [
     |
     */
 
-    'locale' => 'en',
+    'locale' => 'id',  // ← UBAH DARI 'en' MENJADI 'id' (BAHASA INDONESIA)
+    // 'locale' => 'en', // KOMENTAR YANG LAMA
 
     /*
     |--------------------------------------------------------------------------
@@ -95,7 +97,7 @@ return [
     |
     */
 
-    'fallback_locale' => 'en',
+    'fallback_locale' => 'id',  // ← UBAH JUGA INI
 
     /*
     |--------------------------------------------------------------------------
@@ -108,7 +110,7 @@ return [
     |
     */
 
-    'faker_locale' => 'en_US',
+    'faker_locale' => 'id_ID',  // ← UBAH DARI 'en_US' MENJADI 'id_ID'
 
     /*
     |--------------------------------------------------------------------------

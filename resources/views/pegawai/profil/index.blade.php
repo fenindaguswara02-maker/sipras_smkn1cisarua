@@ -66,7 +66,7 @@
                         <!-- Progress Upload -->
                         <div id="uploadProgress" class="absolute inset-0 bg-black bg-opacity-50 rounded-full flex items-center justify-center hidden">
                             <div class="text-center">
-                                <div class="w-8 h-8 border-3 border-white border-t-transparent rounded-full animate-spin"></div>
+                                <div class="w-8 h-8 border-3 border-white border-t-transparent rounded-full aNISate-spin"></div>
                             </div>
                         </div>
                     </div>
@@ -148,10 +148,10 @@
                         </div>
                         
                         <div>
-                            <p class="text-xs text-gray-500 mb-1">NIM/NIP</p>
-                            <p class="font-medium text-gray-900 flex items-center" id="viewNimNip">
+                            <p class="text-xs text-gray-500 mb-1">NIS/NIP</p>
+                            <p class="font-medium text-gray-900 flex items-center" id="viewNISNip">
                                 <i class="fas fa-id-card text-gray-400 w-5 mr-2"></i>
-                                {{ auth()->user()->nim_nip ?? 'Tidak ada' }}
+                                {{ auth()->user()->nis_nip ?? 'Tidak ada' }}
                             </p>
                         </div>
                         
@@ -319,17 +319,17 @@
                                    required>
                         </div>
 
-                        <!-- NIM/NIP -->
+                        <!-- NIS/NIP -->
                         <div>
-                            <label for="edit_nim_nip" class="block text-sm font-medium text-gray-700 mb-2">
-                                NIM/NIP
+                            <label for="edit_nis_nip" class="block text-sm font-medium text-gray-700 mb-2">
+                                NIS/NIP
                             </label>
                             <input type="text" 
-                                   id="edit_nim_nip" 
-                                   name="nim_nip" 
-                                   value="{{ auth()->user()->nim_nip }}" 
+                                   id="edit_nis_nip" 
+                                   name="nis_nip" 
+                                   value="{{ auth()->user()->nis_nip }}" 
                                    class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
-                                   placeholder="Masukkan NIM atau NIP">
+                                   placeholder="Masukkan NIS atau NIP">
                         </div>
 
                         <!-- No Telepon -->
@@ -440,7 +440,7 @@
                                 <div class="grid grid-cols-2 gap-2 mt-2">
                                     <div class="flex items-center text-xs">
                                         <i class="fas fa-circle text-gray-300 mr-1" id="req-length" style="font-size: 6px;"></i>
-                                        <span class="text-gray-500" id="req-length-text">Minimal 8 karakter</span>
+                                        <span class="text-gray-500" id="req-length-text">MiNISal 8 karakter</span>
                                     </div>
                                     <div class="flex items-center text-xs">
                                         <i class="fas fa-circle text-gray-300 mr-1" id="req-upper" style="font-size: 6px;"></i>
@@ -906,7 +906,7 @@ document.getElementById('editProfilForm')?.addEventListener('submit', function(e
             document.getElementById('viewUsername').innerHTML = '<i class="fas fa-user-circle text-gray-400 w-5 mr-2"></i>' + (data.data.username || '-');
             document.getElementById('viewName').innerHTML = `<i class="fas fa-user text-gray-400 w-5 mr-2"></i>${data.data.name || '-'}`;
             document.getElementById('viewEmail').innerHTML = `<i class="fas fa-envelope text-gray-400 w-5 mr-2"></i>${data.data.email || '-'}`;
-            document.getElementById('viewNimNip').innerHTML = `<i class="fas fa-id-card text-gray-400 w-5 mr-2"></i>${data.data.nim_nip || 'Tidak ada'}`;
+            document.getElementById('viewNISNip').innerHTML = `<i class="fas fa-id-card text-gray-400 w-5 mr-2"></i>${data.data.nis_nip || 'Tidak ada'}`;
             document.getElementById('viewNoTelepon').innerHTML = `<i class="fas fa-phone-alt text-gray-400 w-5 mr-2"></i>${data.data.no_telepon || 'Tidak ada'}`;
             
             // Update username di sidebar jika ada
@@ -1036,7 +1036,7 @@ document.addEventListener('keydown', function(e) {
 
 @push('styles')
 <style>
-/* Modal animations */
+/* Modal aNISations */
 #editProfilModal,
 #passwordModal {
     transition: opacity 0.3s ease;
@@ -1044,7 +1044,7 @@ document.addEventListener('keydown', function(e) {
 
 #editProfilModal .bg-white,
 #passwordModal .bg-white {
-    animation: slideIn 0.3s ease-out;
+    aNISation: slideIn 0.3s ease-out;
 }
 
 @keyframes slideIn {
@@ -1058,9 +1058,9 @@ document.addEventListener('keydown', function(e) {
     }
 }
 
-/* Toast animation */
+/* Toast aNISation */
 #toast {
-    animation: slideInRight 0.3s ease-out;
+    aNISation: slideInRight 0.3s ease-out;
 }
 
 @keyframes slideInRight {
@@ -1105,7 +1105,7 @@ input:focus {
 
 /* Password match indicator */
 #confirmPasswordSuccess {
-    animation: fadeIn 0.3s ease;
+    aNISation: fadeIn 0.3s ease;
 }
 
 @keyframes fadeIn {

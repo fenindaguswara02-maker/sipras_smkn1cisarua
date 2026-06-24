@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\PeminjamanRuangan;
+use App\Models\PeminjamanAlat;
 use App\Models\Ruangan;
+use App\Models\Alat;
 use App\Models\User;
 use App\Models\LogActivity;
 use Illuminate\Http\Request;
@@ -17,119 +19,477 @@ use Carbon\Carbon;
 class JadwalPeminjamanController extends Controller
 {
     /**
-     * Menampilkan halaman jadwal peminjaman (dengan pagination)
+     * Menampilkan halaman jadwal peminjaman (ruangan dan alat)
      */
     public function index(Request $request)
     {
-        // Ambil parameter filter
-        $status = $request->input('status', 'all');
-        $ruanganId = $request->input('ruangan_id', 'all');
-        $jenisPengaju = $request->input('jenis_pengaju', 'all');
-        $search = $request->input('search');
-        $tanggal = $request->input('tanggal');
-        $perPage = $request->input('per_page', 10);
-
-        // Query untuk data peminjaman ruangan
-        $query = PeminjamanRuangan::with(['user', 'ruangan'])
-            ->orderBy('created_at', 'desc');
-
-        // Filter berdasarkan status
-        if ($status && $status !== 'all') {
-            $query->where('status', $status);
+        try {
+            // ==================== DATA PEMINJAMAN RUANGAN ====================
+            $queryRuangan = PeminjamanRuangan::with(['user', 'ruangan']);
+            
+            // Filter search ruangan
+            if ($request->filled('search')) {
+                $search = $request->search;
+                $queryRuangan->where(function($q) use ($search) {
+                    $q->where('acara', 'like', "%{$search}%")
+                      ->orWhere('nama_pengaju', 'like', "%{$search}%")
+                      ->orWhereHas('ruangan', function($q2) use ($search) {
+                          $q2->where('nama_ruangan', 'like', "%{$search}%")
+                             ->orWhere('kode_ruangan', 'like', "%{$search}%");
+                      });
+                });
+            }
+            
+            // Filter status ruangan
+            if ($request->filled('status') && $request->status != 'all') {
+                $queryRuangan->where('status', $request->status);
+            }
+            
+            // Filter ruangan_id
+            if ($request->filled('ruangan_id') && $request->ruangan_id != 'all') {
+                $queryRuangan->where('ruangan_id', $request->ruangan_id);
+            }
+            
+            $peminjamanRuangan = $queryRuangan->orderBy('created_at', 'desc')->paginate(10);
+            
+            // ==================== DATA PEMINJAMAN ALAT ====================
+            $queryAlat = PeminjamanAlat::with(['alat', 'user']);
+            
+            // Filter search alat (sesuai struktur tabel: username, keperluan)
+            if ($request->filled('search_alat')) {
+                $searchAlat = $request->search_alat;
+                $queryAlat->where(function($q) use ($searchAlat) {
+                    $q->where('keperluan', 'like', "%{$searchAlat}%")
+                      ->orWhere('nama_pengaju', 'like', "%{$searchAlat}%")
+                      ->orWhere('username', 'like', "%{$searchAlat}%")
+                      ->orWhereHas('alat', function($q2) use ($searchAlat) {
+                          $q2->where('nama_alat', 'like', "%{$searchAlat}%")
+                             ->orWhere('kode_alat', 'like', "%{$searchAlat}%");
+                      });
+                });
+            }
+            
+            // Filter status alat - TAMPILKAN SEMUA STATUS TERMASUK 'digunakan'
+            if ($request->filled('status_alat') && $request->status_alat != 'all') {
+                $queryAlat->where('status', $request->status_alat);
+            }
+            // Jika tidak ada filter, tampilkan semua status (termasuk 'digunakan')
+            
+            // Filter alat_id
+            if ($request->filled('alat_id') && $request->alat_id != 'all') {
+                $queryAlat->where('alat_id', $request->alat_id);
+            }
+            
+            $peminjamanAlat = $queryAlat->orderBy('created_at', 'desc')->paginate(10);
+            
+            // ==================== DATA UNTUK DROPDOWN ====================
+            $ruanganOptions = Ruangan::orderBy('nama_ruangan')->get();
+            $alatOptions = Alat::orderBy('nama_alat')->get();
+            
+            // ==================== STATISTIK RUANGAN ====================
+            $allRuangan = PeminjamanRuangan::all();
+            $overallStats = [
+                'total_ruangan' => $allRuangan->count(),
+                'disetujui_ruangan' => $allRuangan->where('status', 'disetujui')->count(),
+                'menunggu_ruangan' => $allRuangan->where('status', 'menunggu')->count(),
+                'ditolak_ruangan' => $allRuangan->where('status', 'ditolak')->count(),
+                'selesai_ruangan' => $allRuangan->where('status', 'selesai')->count(),
+                'dibatalkan_ruangan' => $allRuangan->where('status', 'dibatalkan')->count(),
+            ];
+            
+            // ==================== STATISTIK ALAT (TERMASUK 'digunakan') ====================
+            $allAlat = PeminjamanAlat::all();
+            $alatStats = [
+                'total_alat' => $allAlat->count(),
+                'disetujui_alat' => $allAlat->whereIn('status', ['disetujui', 'approved'])->count(),
+                'digunakan_alat' => $allAlat->where('status', 'digunakan')->count(),
+                'menunggu_alat' => $allAlat->where('status', 'menunggu')->count(),
+                'ditolak_alat' => $allAlat->where('status', 'ditolak')->count(),
+                'selesai_alat' => $allAlat->where('status', 'selesai')->count(),
+                'dibatalkan_alat' => $allAlat->where('status', 'dibatalkan')->count(),
+            ];
+            
+            return view('admin.jadwal-peminjaman', compact(
+                'peminjamanRuangan',
+                'peminjamanAlat',
+                'ruanganOptions',
+                'alatOptions',
+                'overallStats',
+                'alatStats'
+            ));
+            
+        } catch (\Exception $e) {
+            Log::error('Error in JadwalPeminjamanController@index: ' . $e->getMessage());
+            return back()->with('error', 'Terjadi kesalahan: ' . $e->getMessage());
         }
-
-        // Filter berdasarkan ruangan
-        if ($ruanganId && $ruanganId !== 'all') {
-            $query->where('ruangan_id', $ruanganId);
-        }
-
-        // Filter berdasarkan jenis pengaju
-        if ($jenisPengaju && $jenisPengaju !== 'all') {
-            $query->where('jenis_pengaju', $jenisPengaju);
-        }
-
-        // Filter berdasarkan tanggal
-        if ($tanggal) {
-            $query->whereDate('tanggal', $tanggal);
-        }
-
-        // Filter berdasarkan search
-        if ($search) {
-            $query->where(function($q) use ($search) {
-                $q->where('acara', 'like', "%{$search}%")
-                  ->orWhere('keterangan', 'like', "%{$search}%")
-                  ->orWhere('nama_pengaju', 'like', "%{$search}%")
-                  ->orWhere('nim_nip', 'like', "%{$search}%")
-                  ->orWhereHas('ruangan', function($q3) use ($search) {
-                      $q3->where('nama_ruangan', 'like', "%{$search}%")
-                         ->orWhere('kode_ruangan', 'like', "%{$search}%");
-                  });
-            });
-        }
-
-        // Ambil semua data untuk perhitungan statistik (tanpa filter pagination)
-        $allData = PeminjamanRuangan::with(['user', 'ruangan'])->get();
-
-        // Hitung statistik berdasarkan status
-        $stats = [
-            'total' => $allData->count(),
-            'menunggu' => $allData->where('status', 'menunggu')->count(),
-            'disetujui' => $allData->where('status', 'disetujui')->count(),
-            'ditolak' => $allData->where('status', 'ditolak')->count(),
-            'selesai' => $allData->where(function($item) {
-                return $item->status === 'selesai' || 
-                       ($item->status === 'disetujui' && $item->status_real_time === 'selesai');
-            })->count(),
-            'dibatalkan' => $allData->where('status', 'dibatalkan')->count(),
-        ];
-
-        $overallStats = [
-            'total_ruangan' => $stats['total'],
-            'disetujui_ruangan' => $stats['disetujui'],
-            'menunggu_ruangan' => $stats['menunggu'],
-            'ditolak_ruangan' => $stats['ditolak'],
-            'selesai_ruangan' => $stats['selesai'],
-            'dibatalkan_ruangan' => $stats['dibatalkan'],
-        ];
-
-        $filteredData = clone $query;
-        $filteredStats = [
-            'total' => (clone $filteredData)->count(),
-            'menunggu' => (clone $filteredData)->where('status', 'menunggu')->count(),
-            'disetujui' => (clone $filteredData)->where('status', 'disetujui')->count(),
-            'ditolak' => (clone $filteredData)->where('status', 'ditolak')->count(),
-            'selesai' => (clone $filteredData)->where(function($q) {
-                $q->where('status', 'selesai')
-                  ->orWhere(function($q2) {
-                      $q2->where('status', 'disetujui')
-                         ->where('status_real_time', 'selesai');
-                  });
-            })->count(),
-            'dibatalkan' => (clone $filteredData)->where('status', 'dibatalkan')->count(),
-        ];
-
-        Log::info('Admin Stats:', $stats);
-
-        $peminjamanRuangan = $query->paginate($perPage);
-        $ruanganOptions = Ruangan::where('status', 'aktif')->get();
-        $jenisPengajuOptions = PeminjamanRuangan::distinct()->pluck('jenis_pengaju')->filter();
-
-        return view('admin.jadwal-peminjaman', compact(
-            'peminjamanRuangan', 
-            'overallStats',
-            'filteredStats',
-            'stats',
-            'ruanganOptions',
-            'jenisPengajuOptions',
-            'status',
-            'ruanganId',
-            'jenisPengaju',
-            'search',
-            'tanggal',
-            'perPage'
-        ));
     }
 
+    /**
+     * 🆕 UPDATE PEMINJAMAN (Router untuk kedua tipe - ruangan dan alat)
+     * Method ini akan meneruskan request ke method yang sesuai berdasarkan parameter 'type'
+     */
+    public function update(Request $request, $id)
+    {
+        try {
+            $type = $request->get('type', '');
+            
+            // Jika type tidak dikirim, coba deteksi otomatis
+            if (empty($type)) {
+                $ruanganExists = PeminjamanRuangan::where('id', $id)->exists();
+                if ($ruanganExists) {
+                    $type = 'ruangan';
+                } else {
+                    $alatExists = PeminjamanAlat::where('id', $id)->exists();
+                    if ($alatExists) {
+                        $type = 'alat';
+                    } else {
+                        if ($request->ajax() || $request->wantsJson()) {
+                            return response()->json([
+                                'success' => false,
+                                'message' => 'Data tidak ditemukan'
+                            ], 404);
+                        }
+                        return redirect()->back()->with('error', 'Data tidak ditemukan');
+                    }
+                }
+            }
+            
+            // Teruskan ke method yang sesuai
+            if ($type === 'alat') {
+                return $this->updateAlat($request, $id);
+            } else {
+                return $this->updateRuangan($request, $id);
+            }
+            
+        } catch (\Exception $e) {
+            Log::error('Error update: ' . $e->getMessage());
+            
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Terjadi kesalahan: ' . $e->getMessage()
+                ], 500);
+            }
+            
+            return redirect()->back()->with('error', 'Terjadi kesalahan: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * API untuk mendapatkan data peminjaman (otomatis deteksi tipe)
+     */
+    public function editData($id, Request $request)
+    {
+        try {
+            $type = $request->get('type', '');
+            
+            if (empty($type)) {
+                $ruanganExists = PeminjamanRuangan::where('id', $id)->exists();
+                if ($ruanganExists) {
+                    $type = 'ruangan';
+                } else {
+                    $alatExists = PeminjamanAlat::where('id', $id)->exists();
+                    if ($alatExists) {
+                        $type = 'alat';
+                    } else {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'Data tidak ditemukan'
+                        ], 404);
+                    }
+                }
+            }
+            
+            if ($type === 'alat') {
+                return $this->editDataAlat($id);
+            } else {
+                return $this->editDataRuangan($id);
+            }
+            
+        } catch (\Exception $e) {
+            Log::error('Error editData: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Data tidak ditemukan: ' . $e->getMessage()
+            ], 404);
+        }
+    }
+
+    // ==================== FUNGSI UNTUK PEMINJAMAN ALAT ====================
+
+    /**
+     * API untuk mendapatkan data peminjaman alat untuk edit
+     */
+    public function editDataAlat($id)
+    {
+        try {
+            $peminjaman = PeminjamanAlat::with(['user', 'alat'])->findOrFail($id);
+            
+            // Ambil semua alat untuk dropdown
+            $alatOptions = Alat::orderBy('kode_alat')->get();
+            
+            // Format alatOptions
+            $formattedAlatOptions = [];
+            foreach ($alatOptions as $alat) {
+                $formattedAlatOptions[] = [
+                    'id' => $alat->id,
+                    'kode_alat' => $alat->kode_alat,
+                    'nama_alat' => $alat->nama_alat
+                ];
+            }
+            
+            $data = [
+                'id' => $peminjaman->id,
+                'keperluan' => $peminjaman->keperluan ?? '',
+                'kegiatan' => $peminjaman->keperluan ?? '',
+                'keterangan' => $peminjaman->keterangan ?? '',
+                'catatan' => $peminjaman->catatan_admin ?? '',
+                'catatan_admin' => $peminjaman->catatan_admin ?? '',
+                'alat_id' => $peminjaman->alat_id,
+                'nama_alat' => $peminjaman->alat->nama_alat ?? 'Tidak diketahui',
+                'jumlah' => $peminjaman->jumlah ?? 1,
+                'tanggal_mulai' => $peminjaman->tanggal_mulai ? date('Y-m-d', strtotime($peminjaman->tanggal_mulai)) : '',
+                'tanggal_selesai' => $peminjaman->tanggal_selesai ? date('Y-m-d', strtotime($peminjaman->tanggal_selesai)) : '',
+                'status' => $peminjaman->status ?? 'menunggu',
+                'alasan_penolakan' => $peminjaman->alasan_penolakan ?? '',
+                'tanggal_pengembalian' => $peminjaman->tanggal_pengembalian ? date('Y-m-d', strtotime($peminjaman->tanggal_pengembalian)) : '',
+                'kondisi_pengembalian' => $peminjaman->kondisi_pengembalian ?? '',
+                'username' => $peminjaman->username ?? ($peminjaman->user->username ?? ''),
+                'nama_pengaju' => $peminjaman->nama_pengaju ?? ($peminjaman->user->name ?? ''),
+            ];
+            
+            return response()->json([
+                'success' => true,
+                'data' => $data,
+                'alatOptions' => $formattedAlatOptions
+            ]);
+            
+        } catch (\Exception $e) {
+            Log::error('Error editDataAlat: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Data tidak ditemukan: ' . $e->getMessage()
+            ], 404);
+        }
+    }
+    
+    /**
+     * API untuk mendapatkan detail peminjaman alat
+     */
+    public function getDetailAlat($id)
+    {
+        try {
+            $peminjaman = PeminjamanAlat::with(['user', 'alat'])->findOrFail($id);
+            
+            $statusColors = [
+                'menunggu' => 'yellow',
+                'disetujui' => 'green',
+                'approved' => 'green',
+                'digunakan' => 'blue',
+                'ditolak' => 'red',
+                'selesai' => 'purple',
+                'dibatalkan' => 'gray'
+            ];
+            
+            $statusLabels = [
+                'menunggu' => 'Menunggu',
+                'disetujui' => 'Disetujui',
+                'approved' => 'Disetujui',
+                'digunakan' => 'Sedang Digunakan',
+                'ditolak' => 'Ditolak',
+                'selesai' => 'Selesai',
+                'dibatalkan' => 'Dibatalkan'
+            ];
+            
+            $data = [
+                'id' => $peminjaman->id,
+                'keperluan' => $peminjaman->keperluan ?? '-',
+                'keterangan' => $peminjaman->keterangan ?? '-',
+                'catatan_admin' => $peminjaman->catatan_admin ?? '-',
+                'jumlah' => $peminjaman->jumlah ?? 0,
+                'tanggal_mulai' => $peminjaman->tanggal_mulai ? date('d/m/Y', strtotime($peminjaman->tanggal_mulai)) : '-',
+                'tanggal_selesai' => $peminjaman->tanggal_selesai ? date('d/m/Y', strtotime($peminjaman->tanggal_selesai)) : '-',
+                'status' => $peminjaman->status ?? '-',
+                'status_label' => $statusLabels[$peminjaman->status] ?? $peminjaman->status,
+                'status_color' => $statusColors[$peminjaman->status] ?? 'gray',
+                'alasan_penolakan' => $peminjaman->alasan_penolakan ?? '-',
+                'tanggal_pengembalian' => $peminjaman->tanggal_pengembalian ? date('d/m/Y', strtotime($peminjaman->tanggal_pengembalian)) : '-',
+                'kondisi_pengembalian' => $peminjaman->kondisi_pengembalian ?? '-',
+                'created_at' => $peminjaman->created_at ? date('d/m/Y H:i', strtotime($peminjaman->created_at)) : '-',
+                'username' => $peminjaman->username ?? ($peminjaman->user->username ?? '-'),
+                'nama_pengaju' => $peminjaman->nama_pengaju ?? ($peminjaman->user->name ?? '-'),
+                'user' => [
+                    'name' => $peminjaman->user->name ?? $peminjaman->nama_pengaju ?? '-',
+                    'nim_nip' => $peminjaman->user->nim_nip ?? '-',
+                    'email' => $peminjaman->user->email ?? '-',
+                    'telepon' => $peminjaman->user->phone ?? '-',
+                ],
+                'alat' => [
+                    'kode_alat' => $peminjaman->alat->kode_alat ?? '-',
+                    'nama_alat' => $peminjaman->alat->nama_alat ?? '-',
+                    'spesifikasi' => $peminjaman->alat->spesifikasi ?? '-',
+                ]
+            ];
+            
+            return response()->json([
+                'success' => true,
+                'data' => $data
+            ]);
+            
+        } catch (\Exception $e) {
+            Log::error('Error getDetailAlat: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Data tidak ditemukan: ' . $e->getMessage()
+            ], 404);
+        }
+    }
+    
+    /**
+     * UPDATE PEMINJAMAN ALAT
+     */
+    public function updateAlat(Request $request, $id)
+    {
+        try {
+            $validated = $request->validate([
+                'keperluan' => 'required|string|max:255',
+                'kegiatan' => 'nullable|string|max:255',
+                'alat_id' => 'required|exists:alat,id',
+                'jumlah' => 'required|integer|min:1',
+                'tanggal_mulai' => 'required|date',
+                'tanggal_selesai' => 'required|date|after_or_equal:tanggal_mulai',
+                'status' => 'required|in:menunggu,disetujui,ditolak,digunakan,selesai,dibatalkan',
+                'keterangan' => 'nullable|string',
+                'catatan' => 'nullable|string',
+                'catatan_admin' => 'nullable|string',
+                'alasan_penolakan' => 'nullable|string',
+                'tanggal_pengembalian' => 'nullable|date',
+                'kondisi_pengembalian' => 'nullable|string'
+            ]);
+            
+            DB::beginTransaction();
+            
+            $peminjaman = PeminjamanAlat::findOrFail($id);
+            $oldData = $peminjaman->toArray();
+            
+            $keperluan = $validated['keperluan'];
+            if (isset($validated['kegiatan']) && !empty($validated['kegiatan'])) {
+                $keperluan = $validated['kegiatan'];
+            }
+            
+            $peminjaman->keperluan = $keperluan;
+            $peminjaman->alat_id = $validated['alat_id'];
+            $peminjaman->jumlah = $validated['jumlah'];
+            $peminjaman->tanggal_mulai = $validated['tanggal_mulai'];
+            $peminjaman->tanggal_selesai = $validated['tanggal_selesai'];
+            $peminjaman->status = $validated['status'];
+            $peminjaman->keterangan = $validated['keterangan'] ?? null;
+            $peminjaman->catatan_admin = $validated['catatan'] ?? $validated['catatan_admin'] ?? null;
+            
+            if ($validated['status'] == 'ditolak') {
+                $peminjaman->alasan_penolakan = $validated['alasan_penolakan'] ?? null;
+            } else {
+                $peminjaman->alasan_penolakan = null;
+            }
+            
+            if ($validated['status'] == 'selesai') {
+                $peminjaman->tanggal_pengembalian = $validated['tanggal_pengembalian'] ?? date('Y-m-d');
+                $peminjaman->kondisi_pengembalian = $validated['kondisi_pengembalian'] ?? null;
+            }
+            
+            $peminjaman->save();
+            
+            DB::commit();
+            
+            $this->logActivity(
+                'UPDATE',
+                'peminjaman_alat',
+                $peminjaman->id,
+                'Memperbarui data peminjaman alat',
+                $oldData,
+                $peminjaman->toArray(),
+                $request
+            );
+            
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Data peminjaman alat berhasil diperbarui',
+                    'data' => $peminjaman
+                ]);
+            }
+            
+            return redirect()->route('admin.jadwal-peminjaman')
+                ->with('success', 'Data peminjaman alat berhasil diperbarui');
+                
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            DB::rollBack();
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Validasi gagal',
+                    'errors' => $e->errors()
+                ], 422);
+            }
+            return redirect()->back()->withErrors($e->errors())->withInput();
+        } catch (\Exception $e) {
+            DB::rollBack();
+            Log::error('Error updateAlat: ' . $e->getMessage());
+            
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Terjadi kesalahan: ' . $e->getMessage()
+                ], 500);
+            }
+            
+            return redirect()->back()->with('error', 'Terjadi kesalahan: ' . $e->getMessage());
+        }
+    }
+    
+    /**
+     * API untuk delete peminjaman alat
+     */
+    public function deleteAlat($id)
+    {
+        try {
+            DB::beginTransaction();
+            
+            $peminjaman = PeminjamanAlat::findOrFail($id);
+            $keperluan = $peminjaman->keperluan;
+            $deletedData = $peminjaman->toArray();
+            
+            $peminjaman->delete();
+            
+            DB::commit();
+            
+            $this->logActivity(
+                'DELETE',
+                'peminjaman_alat',
+                $id,
+                'Menghapus data peminjaman alat: ' . $keperluan,
+                $deletedData,
+                null,
+                request()
+            );
+            
+            return response()->json([
+                'success' => true,
+                'message' => 'Peminjaman alat "' . $keperluan . '" berhasil dihapus'
+            ]);
+            
+        } catch (\Exception $e) {
+            DB::rollBack();
+            Log::error('Error deleteAlat: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal menghapus peminjaman alat: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    // ==================== FUNGSI UNTUK PEMINJAMAN RUANGAN ====================
+    
     /**
      * Download file surat lampiran
      */
@@ -165,45 +525,38 @@ class JadwalPeminjamanController extends Controller
             return redirect()->back()->with('error', 'Gagal mendownload surat: ' . $e->getMessage());
         }
     }
-
+    
     /**
-     * API untuk mendapatkan data peminjaman untuk edit (untuk modal edit)
+     * API untuk mendapatkan data peminjaman ruangan untuk edit
      */
-    public function editData($id)
+    public function editDataRuangan($id)
     {
         try {
-            Log::info('editData called for ID: ' . $id);
+            $peminjaman = PeminjamanRuangan::with(['user', 'ruangan'])->findOrFail($id);
             
-            $peminjaman = PeminjamanRuangan::with(['user', 'ruangan'])
-                ->findOrFail($id);
-
-            $ruanganOptions = Ruangan::where('status', 'aktif')
-                ->orWhere('status', 'tersedia')
-                ->orderBy('kode_ruangan')
-                ->get();
-
-            $tanggalFormatted = $peminjaman->tanggal ? date('Y-m-d', strtotime($peminjaman->tanggal)) : '';
-            $tanggalMulaiFormatted = $peminjaman->tanggal_mulai ? date('Y-m-d', strtotime($peminjaman->tanggal_mulai)) : '';
-            $tanggalSelesaiFormatted = $peminjaman->tanggal_selesai ? date('Y-m-d', strtotime($peminjaman->tanggal_selesai)) : '';
-
-            $jamMulaiFormatted = $peminjaman->jam_mulai;
-            $jamSelesaiFormatted = $peminjaman->jam_selesai;
-
-            // PERBAIKAN: Jika status ditolak atau dibatalkan, status_real_time dikirim null
+            $ruanganOptions = Ruangan::orderBy('kode_ruangan')->get();
+            
             $statusRealTime = $peminjaman->status_real_time;
             if ($peminjaman->status == 'ditolak' || $peminjaman->status == 'dibatalkan') {
                 $statusRealTime = null;
             }
-
+            
+            $formattedRuanganOptions = [];
+            foreach ($ruanganOptions as $ruangan) {
+                $formattedRuanganOptions[] = [
+                    'id' => $ruangan->id,
+                    'kode_ruangan' => $ruangan->kode_ruangan,
+                    'nama_ruangan' => $ruangan->nama_ruangan
+                ];
+            }
+            
             $data = [
                 'id' => $peminjaman->id,
                 'acara' => $peminjaman->acara ?? '',
                 'hari' => $peminjaman->hari ?? '',
-                'tanggal' => $tanggalFormatted,
-                'tanggal_mulai' => $tanggalMulaiFormatted,
-                'tanggal_selesai' => $tanggalSelesaiFormatted,
-                'jam_mulai' => $jamMulaiFormatted,
-                'jam_selesai' => $jamSelesaiFormatted,
+                'tanggal' => $peminjaman->tanggal ? date('Y-m-d', strtotime($peminjaman->tanggal)) : '',
+                'jam_mulai' => $peminjaman->jam_mulai,
+                'jam_selesai' => $peminjaman->jam_selesai,
                 'jumlah_peserta' => $peminjaman->jumlah_peserta ?? 0,
                 'keterangan' => $peminjaman->keterangan ?? '',
                 'catatan' => $peminjaman->catatan ?? '',
@@ -211,43 +564,29 @@ class JadwalPeminjamanController extends Controller
                 'status_real_time' => $statusRealTime,
                 'alasan_penolakan' => $peminjaman->alasan_penolakan ?? '',
                 'ruangan_id' => $peminjaman->ruangan_id,
-                'ruanganOptions' => $ruanganOptions->map(function($item) {
-                    return [
-                        'id' => $item->id,
-                        'kode_ruangan' => $item->kode_ruangan,
-                        'nama_ruangan' => $item->nama_ruangan
-                    ];
-                })
             ];
-
-            Log::info('editData success for ID: ' . $id, ['acara' => $data['acara']]);
-
+            
             return response()->json([
                 'success' => true,
-                'data' => $data
+                'data' => $data,
+                'ruanganOptions' => $formattedRuanganOptions
             ]);
-
-        } catch (\Exception $e) {
-            Log::error('Error editData: ' . $e->getMessage());
-            Log::error('Stack trace: ' . $e->getTraceAsString());
             
+        } catch (\Exception $e) {
+            Log::error('Error editDataRuangan: ' . $e->getMessage());
             return response()->json([
                 'success' => false,
                 'message' => 'Data tidak ditemukan: ' . $e->getMessage()
             ], 404);
         }
     }
-
+    
     /**
-     * UPDATE PEMINJAMAN - Method untuk menyimpan perubahan data peminjaman
+     * UPDATE PEMINJAMAN RUANGAN
      */
-    public function update(Request $request, $id)
+    public function updateRuangan(Request $request, $id)
     {
         try {
-            Log::info('Update called for ID: ' . $id);
-            Log::info('Request data:', $request->all());
-
-            // PERBAIKAN: status_real_time TIDAK WAJIB (nullable)
             $validated = $request->validate([
                 'acara' => 'required|string|max:255',
                 'ruangan_id' => 'required|exists:ruangan,id',
@@ -257,28 +596,16 @@ class JadwalPeminjamanController extends Controller
                 'jam_selesai' => 'required|after:jam_mulai',
                 'jumlah_peserta' => 'nullable|integer|min:1',
                 'status' => 'required|in:menunggu,disetujui,ditolak,dibatalkan,selesai',
-                'status_real_time' => 'nullable|in:akan_datang,berlangsung,selesai,dibatalkan,menunggu,ditolak',
+                'status_real_time' => 'nullable|in:akan_datang,berlangsung,selesai',
                 'keterangan' => 'nullable|string',
                 'catatan' => 'nullable|string',
                 'alasan_penolakan' => 'nullable|string'
             ]);
-
-            $peminjaman = PeminjamanRuangan::findOrFail($id);
             
-            $oldData = [
-                'acara' => $peminjaman->acara,
-                'ruangan_id' => $peminjaman->ruangan_id,
-                'tanggal' => $peminjaman->tanggal,
-                'hari' => $peminjaman->hari,
-                'jam_mulai' => $peminjaman->jam_mulai,
-                'jam_selesai' => $peminjaman->jam_selesai,
-                'jumlah_peserta' => $peminjaman->jumlah_peserta,
-                'status' => $peminjaman->status,
-                'status_real_time' => $peminjaman->status_real_time,
-                'keterangan' => $peminjaman->keterangan,
-                'catatan' => $peminjaman->catatan,
-                'alasan_penolakan' => $peminjaman->alasan_penolakan
-            ];
+            DB::beginTransaction();
+            
+            $peminjaman = PeminjamanRuangan::findOrFail($id);
+            $oldData = $peminjaman->toArray();
             
             $peminjaman->acara = $validated['acara'];
             $peminjaman->ruangan_id = $validated['ruangan_id'];
@@ -291,18 +618,14 @@ class JadwalPeminjamanController extends Controller
             $peminjaman->keterangan = $validated['keterangan'] ?? null;
             $peminjaman->catatan = $validated['catatan'] ?? null;
             
-            // PERBAIKAN UTAMA: Update status real-time
-            // Jika status ditolak atau dibatalkan, status_real_time di-set ke null
             if ($validated['status'] == 'ditolak' || $validated['status'] == 'dibatalkan') {
                 $peminjaman->status_real_time = null;
             } else {
-                // Jika status selain ditolak/dibatalkan, update status_real_time jika ada
                 if (isset($validated['status_real_time'])) {
                     $peminjaman->status_real_time = $validated['status_real_time'];
                 }
             }
             
-            // Handle alasan penolakan
             if ($validated['status'] == 'ditolak' && isset($validated['alasan_penolakan'])) {
                 $peminjaman->alasan_penolakan = $validated['alasan_penolakan'];
             } elseif ($validated['status'] != 'ditolak') {
@@ -310,49 +633,31 @@ class JadwalPeminjamanController extends Controller
             }
             
             $peminjaman->save();
-
-            $newData = [
-                'acara' => $peminjaman->acara,
-                'ruangan_id' => $peminjaman->ruangan_id,
-                'tanggal' => $peminjaman->tanggal,
-                'hari' => $peminjaman->hari,
-                'jam_mulai' => $peminjaman->jam_mulai,
-                'jam_selesai' => $peminjaman->jam_selesai,
-                'jumlah_peserta' => $peminjaman->jumlah_peserta,
-                'status' => $peminjaman->status,
-                'status_real_time' => $peminjaman->status_real_time,
-                'keterangan' => $peminjaman->keterangan,
-                'catatan' => $peminjaman->catatan,
-                'alasan_penolakan' => $peminjaman->alasan_penolakan
-            ];
-
+            
+            DB::commit();
+            
             $this->logActivity(
                 'UPDATE',
                 'peminjaman_ruangan',
                 $peminjaman->id,
                 'Memperbarui data peminjaman ruangan',
                 $oldData,
-                $newData,
+                $peminjaman->toArray(),
                 $request
             );
-
-            Log::info('Update success for ID: ' . $id);
-            Log::info('Updated status_real_time: ' . ($peminjaman->status_real_time ?? 'null'));
-
+            
             if ($request->ajax() || $request->wantsJson()) {
                 return response()->json([
                     'success' => true,
-                    'message' => 'Data peminjaman berhasil diperbarui',
-                    'data' => $peminjaman
+                    'message' => 'Data peminjaman ruangan berhasil diperbarui'
                 ]);
             }
-
-            return redirect()->route('admin.jadwal-peminjaman')
-                ->with('success', 'Data peminjaman berhasil diperbarui');
-
-        } catch (\Illuminate\Validation\ValidationException $e) {
-            Log::error('Validation error update: ' . json_encode($e->errors()));
             
+            return redirect()->route('admin.jadwal-peminjaman')
+                ->with('success', 'Data peminjaman ruangan berhasil diperbarui');
+                
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            DB::rollBack();
             if ($request->ajax() || $request->wantsJson()) {
                 return response()->json([
                     'success' => false,
@@ -360,14 +665,10 @@ class JadwalPeminjamanController extends Controller
                     'errors' => $e->errors()
                 ], 422);
             }
-            
-            return redirect()->back()
-                ->withErrors($e->errors())
-                ->withInput();
-                
+            return redirect()->back()->withErrors($e->errors())->withInput();
         } catch (\Exception $e) {
-            Log::error('Error update peminjaman: ' . $e->getMessage());
-            Log::error('Stack trace: ' . $e->getTraceAsString());
+            DB::rollBack();
+            Log::error('Error updateRuangan: ' . $e->getMessage());
             
             if ($request->ajax() || $request->wantsJson()) {
                 return response()->json([
@@ -376,363 +677,96 @@ class JadwalPeminjamanController extends Controller
                 ], 500);
             }
             
-            return redirect()->back()
-                ->with('error', 'Terjadi kesalahan: ' . $e->getMessage())
-                ->withInput();
+            return redirect()->back()->with('error', 'Terjadi kesalahan: ' . $e->getMessage());
         }
     }
-
+    
     /**
-     * API untuk mendapatkan detail peminjaman (untuk modal)
+     * API untuk mendapatkan detail peminjaman ruangan
      */
-    public function getDetail($id)
+    public function getDetailRuangan($id)
     {
         try {
-            $peminjaman = PeminjamanRuangan::with(['user', 'ruangan'])
-                ->findOrFail($id);
-
-            $statusLabel = $this->getStatusLabel($peminjaman->status ?? '');
-            $statusColor = $this->getStatusColor($peminjaman->status ?? '');
-            $statusColorClass = $this->getStatusColorClass($peminjaman->status ?? '');
-
-            $tanggalFormatted = '-';
-            if (!empty($peminjaman->tanggal)) {
-                try {
-                    $tanggalFormatted = date('d/m/Y', strtotime($peminjaman->tanggal));
-                } catch (\Exception $e) {
-                    $tanggalFormatted = (string) $peminjaman->tanggal;
-                }
-            }
-
-            $tanggalMulaiFormatted = '-';
-            if (!empty($peminjaman->tanggal_mulai)) {
-                try {
-                    $tanggalMulaiFormatted = date('d/m/Y', strtotime($peminjaman->tanggal_mulai));
-                } catch (\Exception $e) {
-                    $tanggalMulaiFormatted = (string) $peminjaman->tanggal_mulai;
-                }
-            }
-
-            $tanggalSelesaiFormatted = '-';
-            if (!empty($peminjaman->tanggal_selesai)) {
-                try {
-                    $tanggalSelesaiFormatted = date('d/m/Y', strtotime($peminjaman->tanggal_selesai));
-                } catch (\Exception $e) {
-                    $tanggalSelesaiFormatted = (string) $peminjaman->tanggal_selesai;
-                }
-            }
-
-            $jamMulaiFormatted = '-';
-            if (!empty($peminjaman->jam_mulai)) {
-                if (is_string($peminjaman->jam_mulai)) {
-                    $jamMulaiFormatted = substr($peminjaman->jam_mulai, 0, 5);
-                } else {
-                    try {
-                        $jamMulaiFormatted = date('H:i', strtotime($peminjaman->jam_mulai));
-                    } catch (\Exception $e) {
-                        $jamMulaiFormatted = (string) $peminjaman->jam_mulai;
-                    }
-                }
-            }
-
-            $jamSelesaiFormatted = '-';
-            if (!empty($peminjaman->jam_selesai)) {
-                if (is_string($peminjaman->jam_selesai)) {
-                    $jamSelesaiFormatted = substr($peminjaman->jam_selesai, 0, 5);
-                } else {
-                    try {
-                        $jamSelesaiFormatted = date('H:i', strtotime($peminjaman->jam_selesai));
-                    } catch (\Exception $e) {
-                        $jamSelesaiFormatted = (string) $peminjaman->jam_selesai;
-                    }
-                }
-            }
-
-            $createdAtFormatted = '-';
-            if (!empty($peminjaman->created_at)) {
-                try {
-                    $createdAtFormatted = date('d/m/Y H:i', strtotime($peminjaman->created_at));
-                } catch (\Exception $e) {
-                    $createdAtFormatted = (string) $peminjaman->created_at;
-                }
-            }
-
-            $updatedAtFormatted = '-';
-            if (!empty($peminjaman->updated_at)) {
-                try {
-                    $updatedAtFormatted = date('d/m/Y H:i', strtotime($peminjaman->updated_at));
-                } catch (\Exception $e) {
-                    $updatedAtFormatted = (string) $peminjaman->updated_at;
-                }
-            }
-
-            // PERBAIKAN: Status real-time - jika ditolak/dibatalkan tampilkan "-"
-            $statusRealTimeLabels = [
-                'akan_datang' => 'Akan Datang',
-                'berlangsung' => 'Berlangsung',
-                'selesai' => 'Selesai',
-                'dibatalkan' => 'Dibatalkan',
+            $peminjaman = PeminjamanRuangan::with(['user', 'ruangan'])->findOrFail($id);
+            
+            $statusLabels = [
                 'menunggu' => 'Menunggu',
-                'ditolak' => 'Ditolak'
+                'disetujui' => 'Disetujui',
+                'ditolak' => 'Ditolak',
+                'selesai' => 'Selesai',
+                'dibatalkan' => 'Dibatalkan'
             ];
             
-            $statusRealTimeColors = [
-                'akan_datang' => 'purple',
-                'berlangsung' => 'orange',
-                'selesai' => 'blue',
-                'dibatalkan' => 'gray',
+            $statusColors = [
                 'menunggu' => 'yellow',
-                'ditolak' => 'red'
+                'disetujui' => 'green',
+                'ditolak' => 'red',
+                'selesai' => 'blue',
+                'dibatalkan' => 'gray'
             ];
             
-            $statusRealTimeIcons = [
-                'akan_datang' => 'hourglass-start',
-                'berlangsung' => 'play-circle',
-                'selesai' => 'flag-checkered',
-                'dibatalkan' => 'ban',
-                'menunggu' => 'clock',
-                'ditolak' => 'times-circle'
-            ];
-            
-            $isRejectedOrCancelled = ($peminjaman->status == 'ditolak' || $peminjaman->status == 'dibatalkan');
-            
-            if ($isRejectedOrCancelled) {
-                $statusRealTimeLabel = '-';
-                $statusRealTimeColor = 'gray';
-                $statusRealTimeIcon = 'minus-circle';
-                $currentStatusRealTime = null;
-            } else {
-                $currentStatusRealTime = $peminjaman->status_real_time ?? 'menunggu';
-                $statusRealTimeLabel = $statusRealTimeLabels[$currentStatusRealTime] ?? ucfirst($currentStatusRealTime);
-                $statusRealTimeColor = $statusRealTimeColors[$currentStatusRealTime] ?? 'gray';
-                $statusRealTimeIcon = $statusRealTimeIcons[$currentStatusRealTime] ?? 'info-circle';
-            }
-
             $data = [
                 'id' => $peminjaman->id,
                 'acara' => $peminjaman->acara ?? '-',
                 'hari' => $peminjaman->hari ?? '-',
-                'tanggal' => $tanggalFormatted,
-                'tanggal_mulai' => $tanggalMulaiFormatted,
-                'tanggal_selesai' => $tanggalSelesaiFormatted,
-                'jam_mulai' => $jamMulaiFormatted,
-                'jam_selesai' => $jamSelesaiFormatted,
+                'tanggal' => $peminjaman->tanggal ? date('d/m/Y', strtotime($peminjaman->tanggal)) : '-',
+                'jam_mulai' => $peminjaman->jam_mulai ? substr($peminjaman->jam_mulai, 0, 5) : '-',
+                'jam_selesai' => $peminjaman->jam_selesai ? substr($peminjaman->jam_selesai, 0, 5) : '-',
                 'status' => $peminjaman->status ?? '-',
-                'status_real_time' => $currentStatusRealTime,
-                'status_real_time_label' => $statusRealTimeLabel,
-                'status_real_time_color' => $statusRealTimeColor,
-                'status_real_time_icon' => $statusRealTimeIcon,
-                'status_label' => $statusLabel,
-                'status_color' => $statusColor,
-                'status_color_class' => $statusColorClass,
+                'status_label' => $statusLabels[$peminjaman->status] ?? $peminjaman->status,
+                'status_color' => $statusColors[$peminjaman->status] ?? 'gray',
                 'jumlah_peserta' => $peminjaman->jumlah_peserta ?? 0,
                 'keterangan' => $peminjaman->keterangan ?? '-',
+                'catatan' => $peminjaman->catatan ?? '-',
                 'alasan_penolakan' => $peminjaman->alasan_penolakan ?? '-',
                 'lampiran_surat' => $peminjaman->lampiran_surat ?? null,
-                'created_at' => $createdAtFormatted,
-                'updated_at' => $updatedAtFormatted,
+                'created_at' => $peminjaman->created_at ? date('d/m/Y H:i', strtotime($peminjaman->created_at)) : '-',
                 'user' => [
                     'name' => $peminjaman->user->name ?? $peminjaman->nama_pengaju ?? '-',
-                    'nim_nip' => $peminjaman->user->nim_nip ?? $peminjaman->nim_nip ?? '-',
-                    'jenis_pengaju' => $peminjaman->jenis_pengaju ?? $peminjaman->user->jenis_pengaju ?? '-',
-                    'email' => $peminjaman->user->email ?? $peminjaman->email ?? '-',
-                    'phone' => $peminjaman->user->phone ?? $peminjaman->no_telepon ?? '-',
-                    'telepon' => $peminjaman->user->phone ?? $peminjaman->no_telepon ?? '-',
-                    'fakultas' => $peminjaman->fakultas ?? '-',
-                    'prodi' => $peminjaman->prodi ?? '-',
-                    'foto' => $peminjaman->user->foto ?? null,
+                    'nim_nip' => $peminjaman->user->nim_nip ?? '-',
+                    'email' => $peminjaman->user->email ?? '-',
                 ],
                 'ruangan' => [
                     'kode_ruangan' => $peminjaman->ruangan->kode_ruangan ?? '-',
                     'nama_ruangan' => $peminjaman->ruangan->nama_ruangan ?? '-',
                     'kapasitas' => $peminjaman->ruangan->kapasitas ?? '-',
-                    'lantai' => $peminjaman->ruangan->lantai ?? '-',
-                    'fasilitas' => $peminjaman->ruangan->fasilitas ?? '-',
                 ]
             ];
-
-            Log::info('Detail Peminjaman ID: ' . $id, [
-                'acara' => $data['acara'],
-                'jam_mulai' => $jamMulaiFormatted,
-                'jam_selesai' => $jamSelesaiFormatted,
-            ]);
-
+            
             return response()->json([
                 'success' => true,
                 'data' => $data
             ]);
-
+            
         } catch (\Exception $e) {
-            Log::error('Error getDetail: ' . $e->getMessage());
+            Log::error('Error getDetailRuangan: ' . $e->getMessage());
             return response()->json([
                 'success' => false,
                 'message' => 'Data tidak ditemukan: ' . $e->getMessage()
             ], 404);
         }
     }
-
+    
     /**
-     * API untuk update status peminjaman
+     * API untuk delete peminjaman ruangan
      */
-    public function updateStatus(Request $request, $id)
+    public function deleteRuangan($id)
     {
         try {
-            $request->validate([
-                'status' => 'required|in:disetujui,ditolak,selesai,dibatalkan',
-                'alasan' => 'nullable|string|max:500'
-            ]);
-
-            $peminjaman = PeminjamanRuangan::findOrFail($id);
+            DB::beginTransaction();
             
-            $oldStatus = $peminjaman->status;
-            $oldAlasan = $peminjaman->alasan_penolakan;
-
-            $peminjaman->status = $request->status;
-            
-            // PERBAIKAN: Jika status ditolak atau dibatalkan, hapus status_real_time
-            if ($request->status == 'ditolak' || $request->status == 'dibatalkan') {
-                $peminjaman->status_real_time = null;
-            }
-            
-            if ($request->status == 'ditolak' && $request->filled('alasan')) {
-                $peminjaman->alasan_penolakan = $request->alasan;
-            } else {
-                $peminjaman->alasan_penolakan = null;
-            }
-            
-            $peminjaman->save();
-
-            $this->logActivity(
-                'UPDATE_STATUS',
-                'peminjaman_ruangan',
-                $peminjaman->id,
-                'Mengubah status peminjaman dari ' . ucfirst($oldStatus) . ' menjadi ' . ucfirst($request->status),
-                ['status' => $oldStatus, 'alasan_penolakan' => $oldAlasan],
-                ['status' => $peminjaman->status, 'alasan_penolakan' => $peminjaman->alasan_penolakan],
-                $request
-            );
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Status berhasil diperbarui',
-                'data' => [
-                    'id' => $peminjaman->id,
-                    'status' => $peminjaman->status,
-                    'status_label' => $this->getStatusLabel($peminjaman->status)
-                ]
-            ]);
-
-        } catch (\Exception $e) {
-            Log::error('Error updateStatus: ' . $e->getMessage());
-            return response()->json([
-                'success' => false,
-                'message' => 'Gagal memperbarui status: ' . $e->getMessage()
-            ], 500);
-        }
-    }
-
-    /**
-     * API untuk update status real-time (MANUAL)
-     */
-    public function updateStatusRealTime(Request $request, $id)
-    {
-        try {
-            $request->validate([
-                'status_real_time' => 'required|in:akan_datang,berlangsung,selesai,dibatalkan,menunggu,ditolak'
-            ]);
-
-            $peminjaman = PeminjamanRuangan::findOrFail($id);
-            
-            // PERBAIKAN: Cek apakah status peminjaman ditolak atau dibatalkan
-            if ($peminjaman->status == 'ditolak' || $peminjaman->status == 'dibatalkan') {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Tidak dapat mengubah status real-time karena peminjaman ' . $peminjaman->status
-                ], 400);
-            }
-            
-            $oldStatusRealTime = $peminjaman->status_real_time;
-            $newStatusRealTime = $request->status_real_time;
-            
-            $peminjaman->status_real_time = $newStatusRealTime;
-            $peminjaman->save();
-
-            $this->logActivity(
-                'UPDATE_STATUS_REAL_TIME',
-                'peminjaman_ruangan',
-                $peminjaman->id,
-                'Mengubah status real-time dari "' . ($oldStatusRealTime ?? '-') . '" menjadi "' . $newStatusRealTime . '"',
-                ['status_real_time' => $oldStatusRealTime],
-                ['status_real_time' => $peminjaman->status_real_time],
-                $request
-            );
-
-            $labels = [
-                'akan_datang' => 'Akan Datang',
-                'berlangsung' => 'Berlangsung',
-                'selesai' => 'Selesai',
-                'dibatalkan' => 'Dibatalkan',
-                'menunggu' => 'Menunggu',
-                'ditolak' => 'Ditolak'
-            ];
-            
-            $colors = [
-                'akan_datang' => 'purple',
-                'berlangsung' => 'orange',
-                'selesai' => 'blue',
-                'dibatalkan' => 'gray',
-                'menunggu' => 'yellow',
-                'ditolak' => 'red'
-            ];
-            
-            $icons = [
-                'akan_datang' => 'hourglass-start',
-                'berlangsung' => 'play-circle',
-                'selesai' => 'flag-checkered',
-                'dibatalkan' => 'ban',
-                'menunggu' => 'clock',
-                'ditolak' => 'times-circle'
-            ];
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Status real-time berhasil diperbarui',
-                'data' => [
-                    'id' => $peminjaman->id,
-                    'status_real_time' => $peminjaman->status_real_time,
-                    'status_real_time_label' => $labels[$newStatusRealTime] ?? $newStatusRealTime,
-                    'status_real_time_color' => $colors[$newStatusRealTime] ?? 'gray',
-                    'status_real_time_icon' => $icons[$newStatusRealTime] ?? 'info-circle'
-                ]
-            ]);
-
-        } catch (\Exception $e) {
-            Log::error('Error updateStatusRealTime: ' . $e->getMessage());
-            return response()->json([
-                'success' => false,
-                'message' => 'Gagal memperbarui status real-time: ' . $e->getMessage()
-            ], 500);
-        }
-    }
-
-    /**
-     * API untuk delete peminjaman
-     */
-    public function delete($id)
-    {
-        try {
             $peminjaman = PeminjamanRuangan::findOrFail($id);
             $acara = $peminjaman->acara;
+            $deletedData = $peminjaman->toArray();
             
-            // Hapus file lampiran jika ada
             if ($peminjaman->lampiran_surat && Storage::disk('public')->exists($peminjaman->lampiran_surat)) {
                 Storage::disk('public')->delete($peminjaman->lampiran_surat);
             }
             
-            $deletedData = $peminjaman->toArray();
-            
             $peminjaman->delete();
-
+            
+            DB::commit();
+            
             $this->logActivity(
                 'DELETE',
                 'peminjaman_ruangan',
@@ -742,159 +776,46 @@ class JadwalPeminjamanController extends Controller
                 null,
                 request()
             );
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Peminjaman "' . $acara . '" berhasil dihapus'
-            ]);
-
-        } catch (\Exception $e) {
-            Log::error('Error delete: ' . $e->getMessage());
-            return response()->json([
-                'success' => false,
-                'message' => 'Gagal menghapus peminjaman: ' . $e->getMessage()
-            ], 500);
-        }
-    }
-
-    /**
-     * API untuk mendapatkan catatan internal peminjaman
-     */
-    public function getCatatan($id)
-    {
-        try {
-            $peminjaman = PeminjamanRuangan::findOrFail($id);
             
             return response()->json([
                 'success' => true,
-                'data' => [
-                    'id' => $peminjaman->id,
-                    'catatan' => $peminjaman->catatan ?? ''
-                ]
+                'message' => 'Peminjaman ruangan "' . $acara . '" berhasil dihapus'
             ]);
+            
         } catch (\Exception $e) {
-            Log::error('Error getCatatan: ' . $e->getMessage());
+            DB::rollBack();
+            Log::error('Error deleteRuangan: ' . $e->getMessage());
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal mengambil catatan: ' . $e->getMessage()
+                'message' => 'Gagal menghapus peminjaman ruangan: ' . $e->getMessage()
             ], 500);
         }
     }
-
-    /**
-     * API untuk update catatan internal peminjaman
-     */
-    public function updateCatatan(Request $request, $id)
-    {
-        try {
-            $request->validate([
-                'catatan' => 'nullable|string'
-            ]);
-
-            $peminjaman = PeminjamanRuangan::findOrFail($id);
-            
-            $oldCatatan = $peminjaman->catatan;
-            
-            $peminjaman->catatan = $request->catatan;
-            $peminjaman->save();
-
-            $this->logActivity(
-                'UPDATE_CATATAN',
-                'peminjaman_ruangan',
-                $peminjaman->id,
-                'Mengupdate catatan internal peminjaman',
-                ['catatan' => $oldCatatan],
-                ['catatan' => $peminjaman->catatan],
-                $request
-            );
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Catatan berhasil diperbarui',
-                'data' => [
-                    'id' => $peminjaman->id,
-                    'catatan' => $peminjaman->catatan
-                ]
-            ]);
-        } catch (\Exception $e) {
-            Log::error('Error updateCatatan: ' . $e->getMessage());
-            return response()->json([
-                'success' => false,
-                'message' => 'Gagal memperbarui catatan: ' . $e->getMessage()
-            ], 500);
-        }
-    }
-
-    /**
-     * API untuk delete catatan internal peminjaman
-     */
-    public function deleteCatatan($id)
-    {
-        try {
-            $peminjaman = PeminjamanRuangan::findOrFail($id);
-            
-            $oldCatatan = $peminjaman->catatan;
-            
-            $peminjaman->catatan = null;
-            $peminjaman->save();
-
-            $this->logActivity(
-                'DELETE_CATATAN',
-                'peminjaman_ruangan',
-                $peminjaman->id,
-                'Menghapus catatan internal peminjaman',
-                ['catatan' => $oldCatatan],
-                ['catatan' => null],
-                request()
-            );
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Catatan berhasil dihapus'
-            ]);
-        } catch (\Exception $e) {
-            Log::error('Error deleteCatatan: ' . $e->getMessage());
-            return response()->json([
-                'success' => false,
-                'message' => 'Gagal menghapus catatan: ' . $e->getMessage()
-            ], 500);
-        }
-    }
-
+    
     /**
      * Export data ke CSV
      */
     public function exportExcel(Request $request)
     {
         try {
-            $this->logActivity(
-                'EXPORT',
-                'peminjaman_ruangan',
-                null,
-                'Mengekspor data peminjaman ke Excel',
-                null,
-                ['filter' => $request->all()],
-                $request
-            );
-
             $query = PeminjamanRuangan::with(['user', 'ruangan']);
-
+            
             if ($request->has('status') && $request->status !== 'all') {
                 $query->where('status', $request->status);
             }
-
+            
             if ($request->has('ruangan_id') && $request->ruangan_id !== 'all') {
                 $query->where('ruangan_id', $request->ruangan_id);
             }
-
+            
             if ($request->has('tanggal')) {
                 $query->whereDate('tanggal', $request->tanggal);
             }
-
+            
             $data = $query->orderBy('tanggal', 'desc')
                          ->orderBy('jam_mulai', 'desc')
                          ->get();
-
+            
             $exportData = [];
             $exportData[] = ['LAPORAN JADWAL PEMINJAMAN RUANGAN'];
             $exportData[] = ['Dicetak pada: ' . date('d/m/Y H:i:s')];
@@ -902,27 +823,12 @@ class JadwalPeminjamanController extends Controller
             
             $headers = [
                 'No', 'Tanggal', 'Jam', 'Ruangan', 'Acara',
-                'Peminjam', 'NIM/NIP', 'Jenis', 'Status', 'Status Real-Time', 'Jumlah Peserta', 'Keterangan'
+                'Peminjam', 'NIM/NIP', 'Status', 'Jumlah Peserta', 'Keterangan'
             ];
             $exportData[] = $headers;
-
-            $statusRealTimeLabels = [
-                'akan_datang' => 'Akan Datang',
-                'berlangsung' => 'Berlangsung',
-                'selesai' => 'Selesai',
-                'dibatalkan' => 'Dibatalkan',
-                'menunggu' => 'Menunggu',
-                'ditolak' => 'Ditolak'
-            ];
-
+            
             $no = 1;
             foreach ($data as $item) {
-                // PERBAIKAN: Jika ditolak atau dibatalkan, status real-time = "-"
-                $statusRealTimeDisplay = '-';
-                if ($item->status != 'ditolak' && $item->status != 'dibatalkan') {
-                    $statusRealTimeDisplay = $statusRealTimeLabels[$item->status_real_time] ?? ucfirst($item->status_real_time ?? 'menunggu');
-                }
-                
                 $exportData[] = [
                     $no++,
                     $this->formatDateSimple($item->tanggal),
@@ -931,14 +837,12 @@ class JadwalPeminjamanController extends Controller
                     $item->acara,
                     $item->nama_pengaju ?? $item->user->name ?? '-',
                     $item->nim_nip ?? $item->user->nim_nip ?? '-',
-                    ucfirst($item->jenis_pengaju ?? '-'),
                     $this->getStatusLabel($item->status),
-                    $statusRealTimeDisplay,
                     $item->jumlah_peserta ?? 0,
                     $item->keterangan ?? '-'
                 ];
             }
-
+            
             $filename = 'jadwal-peminjaman-' . date('Y-m-d-H-i-s') . '.csv';
             
             return response()->streamDownload(function() use ($exportData) {
@@ -948,45 +852,204 @@ class JadwalPeminjamanController extends Controller
                 }
                 fclose($output);
             }, $filename);
-
+            
         } catch (\Exception $e) {
             Log::error('Error exportExcel: ' . $e->getMessage());
-            return redirect()->back()
-                ->with('error', 'Terjadi kesalahan saat export: ' . $e->getMessage());
+            return redirect()->back()->with('error', 'Terjadi kesalahan saat export: ' . $e->getMessage());
+        }
+    }
+    
+    /**
+     * Update status peminjaman
+     */
+    public function updateStatus(Request $request, $id)
+    {
+        try {
+            $request->validate([
+                'status' => 'required|in:menunggu,disetujui,ditolak,digunakan,selesai,dibatalkan',
+                'type' => 'required|in:ruangan,alat',
+                'alasan' => 'required_if:status,ditolak|nullable|string'
+            ]);
+            
+            DB::beginTransaction();
+            
+            if ($request->type === 'alat') {
+                $peminjaman = PeminjamanAlat::findOrFail($id);
+                $oldStatus = $peminjaman->status;
+                $peminjaman->status = $request->status;
+                
+                if ($request->status === 'ditolak' && $request->filled('alasan')) {
+                    $peminjaman->alasan_penolakan = $request->alasan;
+                }
+                
+                $peminjaman->save();
+                
+                $this->logActivity(
+                    'UPDATE_STATUS',
+                    'peminjaman_alat',
+                    $id,
+                    'Mengubah status peminjaman alat dari ' . $oldStatus . ' menjadi ' . $request->status,
+                    ['old_status' => $oldStatus],
+                    ['new_status' => $request->status],
+                    $request
+                );
+            } else {
+                $peminjaman = PeminjamanRuangan::findOrFail($id);
+                $oldStatus = $peminjaman->status;
+                $peminjaman->status = $request->status;
+                
+                if ($request->status === 'ditolak' && $request->filled('alasan')) {
+                    $peminjaman->alasan_penolakan = $request->alasan;
+                }
+                
+                $peminjaman->save();
+                
+                $this->logActivity(
+                    'UPDATE_STATUS',
+                    'peminjaman_ruangan',
+                    $id,
+                    'Mengubah status peminjaman ruangan dari ' . $oldStatus . ' menjadi ' . $request->status,
+                    ['old_status' => $oldStatus],
+                    ['new_status' => $request->status],
+                    $request
+                );
+            }
+            
+            DB::commit();
+            
+            return response()->json([
+                'success' => true,
+                'message' => 'Status berhasil diperbarui'
+            ]);
+            
+        } catch (\Exception $e) {
+            DB::rollBack();
+            Log::error('Error updateStatus: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal memperbarui status: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+    
+    /**
+     * Get catatan peminjaman
+     */
+    public function getCatatan($id, Request $request)
+    {
+        try {
+            $type = $request->get('type', 'ruangan');
+            
+            if ($type === 'alat') {
+                $peminjaman = PeminjamanAlat::findOrFail($id);
+                return response()->json([
+                    'success' => true,
+                    'data' => [
+                        'catatan' => $peminjaman->catatan_admin ?? '',
+                        'keterangan' => $peminjaman->keterangan ?? ''
+                    ]
+                ]);
+            } else {
+                $peminjaman = PeminjamanRuangan::findOrFail($id);
+                return response()->json([
+                    'success' => true,
+                    'data' => [
+                        'catatan' => $peminjaman->catatan ?? '',
+                        'keterangan' => $peminjaman->keterangan ?? ''
+                    ]
+                ]);
+            }
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal mengambil catatan: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+    
+    /**
+     * Update catatan peminjaman
+     */
+    public function updateCatatan($id, Request $request)
+    {
+        try {
+            $request->validate([
+                'catatan' => 'nullable|string',
+                'type' => 'required|in:ruangan,alat'
+            ]);
+            
+            DB::beginTransaction();
+            
+            if ($request->type === 'alat') {
+                $peminjaman = PeminjamanAlat::findOrFail($id);
+                $peminjaman->catatan_admin = $request->catatan;
+                $peminjaman->save();
+            } else {
+                $peminjaman = PeminjamanRuangan::findOrFail($id);
+                $peminjaman->catatan = $request->catatan;
+                $peminjaman->save();
+            }
+            
+            DB::commit();
+            
+            return response()->json([
+                'success' => true,
+                'message' => 'Catatan berhasil diperbarui'
+            ]);
+            
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal memperbarui catatan: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+    
+    /**
+     * Delete catatan peminjaman
+     */
+    public function deleteCatatan($id, Request $request)
+    {
+        try {
+            $type = $request->get('type', 'ruangan');
+            
+            DB::beginTransaction();
+            
+            if ($type === 'alat') {
+                $peminjaman = PeminjamanAlat::findOrFail($id);
+                $peminjaman->catatan_admin = null;
+                $peminjaman->save();
+            } else {
+                $peminjaman = PeminjamanRuangan::findOrFail($id);
+                $peminjaman->catatan = null;
+                $peminjaman->save();
+            }
+            
+            DB::commit();
+            
+            return response()->json([
+                'success' => true,
+                'message' => 'Catatan berhasil dihapus'
+            ]);
+            
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal menghapus catatan: ' . $e->getMessage()
+            ], 500);
         }
     }
 
-    /**
-     * UPDATE ALL STATUS REAL-TIME - DINONAKTIFKAN
-     */
-    public function updateAllStatusRealTime()
-    {
-        return response()->json([
-            'success' => false,
-            'message' => 'Fitur update otomatis status real-time dinonaktifkan. Silakan update manual setiap peminjaman.'
-        ], 403);
-    }
-
     // ==================== HELPER FUNCTIONS ====================
-
+    
     private function logActivity($action, $model, $modelId, $description, $oldData = null, $newData = null, $request = null)
     {
         try {
-            $userId = null;
-            $ipAddress = null;
-            $userAgent = null;
-            
-            if ($request) {
-                $ipAddress = $request->ip();
-                $userAgent = $request->userAgent();
-            } else {
-                $ipAddress = request()->ip();
-                $userAgent = request()->userAgent();
-            }
-            
-            if (Auth::check()) {
-                $userId = Auth::id();
-            }
+            $userId = Auth::id();
+            $ipAddress = $request ? $request->ip() : request()->ip();
+            $userAgent = $request ? $request->userAgent() : request()->userAgent();
             
             $tipe = $this->mapActionToTipe($action);
             
@@ -1015,102 +1078,57 @@ class JadwalPeminjamanController extends Controller
                 'user_agent' => $userAgent
             ]);
             
-            Log::info('Activity logged: ' . $action . ' - ' . $description);
-            
         } catch (\Exception $e) {
             Log::error('Failed to log activity: ' . $e->getMessage());
         }
     }
-
+    
     private function mapActionToTipe($action)
     {
         $mapping = [
             'CREATE' => 'create',
             'UPDATE' => 'update',
-            'UPDATE_STATUS' => 'approve',
-            'UPDATE_STATUS_REAL_TIME' => 'update',
+            'UPDATE_STATUS' => 'update',
             'DELETE' => 'delete',
-            'DELETE_CATATAN' => 'delete',
-            'UPDATE_CATATAN' => 'update',
+            'DOWNLOAD_SURAT' => 'create',
             'VIEW' => 'login',
             'EXPORT' => 'create',
-            'DOWNLOAD_SURAT' => 'create',
         ];
-        
         return $mapping[$action] ?? 'update';
     }
-
+    
     private function formatDateSimple($date)
     {
-        if (empty($date)) {
-            return '-';
-        }
-        
+        if (empty($date)) return '-';
         try {
             return date('d/m/Y', strtotime($date));
         } catch (\Exception $e) {
             return (string) $date;
         }
     }
-
+    
     private function formatTimeSimple($time)
     {
-        if (empty($time)) {
-            return '-';
-        }
-        
-        if (is_string($time)) {
-            return substr($time, 0, 5);
-        }
-        
+        if (empty($time)) return '-';
+        if (is_string($time)) return substr($time, 0, 5);
         try {
             return date('H:i', strtotime($time));
         } catch (\Exception $e) {
             return (string) $time;
         }
     }
-
-    private function getStatusColorClass($status)
-    {
-        switch ($status) {
-            case 'disetujui':
-                return 'green';
-            case 'menunggu':
-                return 'yellow';
-            case 'ditolak':
-                return 'red';
-            case 'selesai':
-                return 'blue';
-            case 'dibatalkan':
-                return 'gray';
-            default:
-                return 'gray';
-        }
-    }
-
+    
     private function getStatusLabel($status)
     {
         $labels = [
             'menunggu' => 'Menunggu',
             'disetujui' => 'Disetujui',
+            'approved' => 'Disetujui',
+            'digunakan' => 'Sedang Digunakan',
             'ditolak' => 'Ditolak',
             'selesai' => 'Selesai',
             'dibatalkan' => 'Dibatalkan',
         ];
-        
         return $labels[$status] ?? $status;
-    }
-
-    private function getStatusColor($status)
-    {
-        $colors = [
-            'disetujui' => '#10B981',
-            'menunggu' => '#F59E0B',
-            'ditolak' => '#EF4444',
-            'selesai' => '#3B82F6',
-            'dibatalkan' => '#6B7280',
-        ];
-        
-        return $colors[$status] ?? '#6B7280';
     }
 }

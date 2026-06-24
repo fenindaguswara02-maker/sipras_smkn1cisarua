@@ -16,16 +16,16 @@ class User extends Authenticatable
      * @var array<int, string>
      */
     protected $fillable = [
-        'username',     // Tambahkan username
+        'username',
         'name',
         'email',
         'password',
         'role',
         'no_telepon',
         'status',
-        'nim_nip',
-        'fakultas',
-        'prodi',
+        'nis_nip',
+        'jurusan',
+        'kelas',
         'jenis_pengaju',
         'foto',
         'last_login_at'
@@ -55,16 +55,113 @@ class User extends Authenticatable
         ];
     }
 
+    // ========== RELASI WISHLIST RUANGAN ==========
+    /**
+     * Relasi ke tabel wishlists (ruangan)
+     * 
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
+    public function wishlists()
+    {
+        return $this->hasMany(Wishlist::class);
+    }
+
+    /**
+     * Cek apakah user memiliki ruangan tertentu di wishlist
+     * 
+     * @param int $ruanganId
+     * @return bool
+     */
+    public function hasWishlisted($ruanganId)
+    {
+        return $this->wishlists()->where('ruangan_id', $ruanganId)->exists();
+    }
+
+    /**
+     * Ambil semua ruangan yang di-wishlist user
+     * 
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany
+     */
+    public function wishlistedRooms()
+    {
+        return $this->belongsToMany(Ruangan::class, 'wishlists', 'user_id', 'ruangan_id')
+                    ->withTimestamps();
+    }
+
+    /**
+     * Hitung jumlah wishlist ruangan user
+     * 
+     * @return int
+     */
+    public function wishlistCount()
+    {
+        return $this->wishlists()->count();
+    }
+
+    // ========== RELASI WISHLIST ALAT ==========
+    /**
+     * Relasi ke tabel wishlist_alat
+     * 
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
+    public function wishlistAlat()
+    {
+        return $this->hasMany(WishlistAlat::class);
+    }
+
+    /**
+     * Cek apakah user memiliki alat tertentu di wishlist
+     * 
+     * @param int $alatId
+     * @return bool
+     */
+    public function hasWishlistAlat($alatId)
+    {
+        return $this->wishlistAlat()->where('alat_id', $alatId)->exists();
+    }
+
+    /**
+     * Ambil semua alat yang di-wishlist user
+     * 
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany
+     */
+    public function wishlistedAlat()
+    {
+        return $this->belongsToMany(Alat::class, 'wishlist_alat', 'user_id', 'alat_id')
+                    ->withTimestamps();
+    }
+
+    /**
+     * Hitung jumlah wishlist alat user
+     * 
+     * @return int
+     */
+    public function wishlistAlatCount()
+    {
+        return $this->wishlistAlat()->count();
+    }
+
+    /**
+     * Hitung total wishlist (ruangan + alat)
+     * 
+     * @return int
+     */
+    public function totalWishlistCount()
+    {
+        return $this->wishlistCount() + $this->wishlistAlatCount();
+    }
+    // ===============================================
+
     /**
      * Scope a query to search users.
      */
     public function scopeSearch($query, $search)
     {
         return $query->where(function($q) use ($search) {
-            $q->where('username', 'like', "%{$search}%")  // Tambahkan pencarian username
+            $q->where('username', 'like', "%{$search}%")
               ->orWhere('name', 'like', "%{$search}%")
               ->orWhere('email', 'like', "%{$search}%")
-              ->orWhere('nim_nip', 'like', "%{$search}%")
+              ->orWhere('nis_nip', 'like', "%{$search}%")
               ->orWhere('jenis_pengaju', 'like', "%{$search}%");
         });
     }
@@ -144,8 +241,8 @@ class User extends Authenticatable
      */
     public function hasCompleteAcademicData(): bool
     {
-        return !empty($this->nim_nip) && 
-               !empty($this->fakultas) && 
+        return !empty($this->nis_nip) && 
+               !empty($this->jurusan) && 
                !empty($this->no_telepon) &&
                !empty($this->jenis_pengaju);
     }
@@ -244,23 +341,23 @@ class User extends Authenticatable
      */
     public function getFormattedNimNipAttribute(): string
     {
-        return $this->nim_nip ?: 'Belum diisi';
+        return $this->nis_nip ?: 'Belum diisi';
     }
 
     /**
      * Get formatted faculty
      */
-    public function getFormattedFakultasAttribute(): string
+    public function getFormattedjurusanAttribute(): string
     {
-        return $this->fakultas ?: 'Belum diisi';
+        return $this->jurusan ?: 'Belum diisi';
     }
 
     /**
      * Get formatted study program
      */
-    public function getFormattedProdiAttribute(): string
+    public function getFormattedkelasAttribute(): string
     {
-        return $this->prodi ?: 'Belum diisi';
+        return $this->kelas ?: 'Belum diisi';
     }
 
     /**
@@ -285,8 +382,8 @@ class User extends Authenticatable
     public function getAcademicDataCompletenessAttribute(): array
     {
         $data = [
-            'nim_nip' => !empty($this->nim_nip),
-            'fakultas' => !empty($this->fakultas),
+            'nis_nip' => !empty($this->nis_nip),
+            'jurusan' => !empty($this->jurusan),
             'no_telepon' => !empty($this->no_telepon),
             'jenis_pengaju' => !empty($this->jenis_pengaju),
         ];
@@ -311,8 +408,8 @@ class User extends Authenticatable
     {
         $missing = [];
         
-        if (empty($this->nim_nip)) $missing[] = 'NIM/NIP';
-        if (empty($this->fakultas)) $missing[] = 'Fakultas';
+        if (empty($this->nis_nip)) $missing[] = 'NIM/NIP';
+        if (empty($this->jurusan)) $missing[] = 'Jurusan';
         if (empty($this->no_telepon)) $missing[] = 'Nomor Telepon';
         if (empty($this->jenis_pengaju)) $missing[] = 'Jenis Pengaju';
         

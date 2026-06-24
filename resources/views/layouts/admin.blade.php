@@ -71,6 +71,12 @@
                         <span class="font-medium">Kelola Ruangan</span>
                     </a>
 
+                    <!-- KELOLA ALAT (DITAMBAHKAN) -->
+                    <a href="{{ route('admin.alat.index') }}" class="flex items-center space-x-3 p-3 {{ request()->routeIs('admin.alat.*') ? 'bg-blue-700 bg-opacity-50 border-l-4 border-white' : 'hover:bg-blue-700 hover:bg-opacity-30 border-l-4 border-transparent' }} rounded-r-lg transition-all duration-200">
+                        <i class="fas fa-tools w-5 text-center"></i>
+                        <span class="font-medium">Kelola Alat</span>
+                    </a>
+
                     <!-- Jadwal Peminjaman -->
                     <a href="{{ route('admin.jadwal-peminjaman') }}" class="flex items-center space-x-3 p-3 {{ request()->routeIs('admin.jadwal-peminjaman') ? 'bg-blue-700 bg-opacity-50 border-l-4 border-white' : 'hover:bg-blue-700 hover:bg-opacity-30 border-l-4 border-transparent' }} rounded-r-lg transition-all duration-200">
                         <i class="fas fa-calendar-check w-5 text-center"></i>
@@ -171,10 +177,10 @@
                         <span class="font-medium">Kelola Ruangan</span>
                     </a>
 
-                    <!-- Peminjaman Ruangan -->
-                    <a href="{{ route('admin.peminjaman-ruangan.index') }}" class="flex items-center space-x-3 p-3 {{ request()->routeIs('admin.peminjaman-ruangan.*') ? 'bg-blue-700 bg-opacity-50 border-l-4 border-white' : 'hover:bg-blue-700 hover:bg-opacity-30 border-l-4 border-transparent' }} rounded-r-lg transition-all duration-200" onclick="closeMobileSidebar()">
-                        <i class="fas fa-door-open w-5 text-center"></i>
-                        <span class="font-medium">Peminjaman Ruangan</span>
+                    <!-- KELOLA ALAT (DITAMBAHKAN) - MOBILE -->
+                    <a href="{{ route('admin.alat.index') }}" class="flex items-center space-x-3 p-3 {{ request()->routeIs('admin.alat.*') ? 'bg-blue-700 bg-opacity-50 border-l-4 border-white' : 'hover:bg-blue-700 hover:bg-opacity-30 border-l-4 border-transparent' }} rounded-r-lg transition-all duration-200" onclick="closeMobileSidebar()">
+                        <i class="fas fa-tools w-5 text-center"></i>
+                        <span class="font-medium">Kelola Alat</span>
                     </a>
 
                     <!-- Jadwal Peminjaman -->
@@ -322,6 +328,10 @@
                     <a href="{{ route('admin.users.index') }}" class="flex flex-col items-center {{ request()->routeIs('admin.users.*') ? 'text-blue-600 font-medium' : 'text-gray-600' }} transition-colors">
                         <i class="fas fa-users text-sm mb-1"></i>
                         <span class="text-xs">Akun</span>
+                    </a>
+                    <a href="{{ route('admin.alat.index') }}" class="flex flex-col items-center {{ request()->routeIs('admin.alat.*') ? 'text-blue-600 font-medium' : 'text-gray-600' }} transition-colors">
+                        <i class="fas fa-tools text-sm mb-1"></i>
+                        <span class="text-xs">Alat</span>
                     </a>
                     <a href="{{ route('admin.peminjaman-ruangan.index') }}" class="flex flex-col items-center {{ request()->routeIs('admin.peminjaman-ruangan.*') ? 'text-blue-600 font-medium' : 'text-gray-600' }} transition-colors">
                         <i class="fas fa-door-open text-sm mb-1"></i>

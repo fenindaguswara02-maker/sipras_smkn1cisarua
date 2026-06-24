@@ -78,17 +78,24 @@
         </div>
         <div class="flex items-center space-x-2">
             <i class="fas fa-history text-primary-500"></i>
-            <span class="text-sm text-gray-600">Total: {{ $logs->total() }} aktivitas</span>
+            <span class="text-sm text-gray-600">
+                Total: 
+                @if(method_exists($logs, 'total'))
+                    {{ $logs->total() }} aktivitas
+                @else
+                    {{ $logs->count() }} aktivitas
+                @endif
+            </span>
         </div>
     </div>
     
     <!-- Tampilkan pesan warning jika ada -->
-    @if(session('warning'))
+    @if(session('warning') || isset($warning))
         <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-6">
             <div class="flex items-center">
                 <i class="fas fa-exclamation-triangle text-yellow-500 mr-3"></i>
                 <div>
-                    <p class="text-sm text-yellow-700">{{ session('warning') }}</p>
+                    <p class="text-sm text-yellow-700">{{ session('warning') ?? ($warning ?? '') }}</p>
                 </div>
             </div>
         </div>
@@ -100,6 +107,17 @@
                 <i class="fas fa-exclamation-circle text-red-500 mr-3"></i>
                 <div>
                     <p class="text-sm text-red-700">{{ session('error') }}</p>
+                </div>
+            </div>
+        </div>
+    @endif
+    
+    @if(session('success'))
+        <div class="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
+            <div class="flex items-center">
+                <i class="fas fa-check-circle text-green-500 mr-3"></i>
+                <div>
+                    <p class="text-sm text-green-700">{{ session('success') }}</p>
                 </div>
             </div>
         </div>
@@ -177,8 +195,8 @@
                 @forelse($logs as $log)
                     <tr class="hover:bg-gray-50 transition-colors duration-150">
                         <td class="px-4 py-3 whitespace-nowrap">
-                            <div class="text-sm text-gray-900">{{ $log->created_at->format('d/m/Y') }}</div>
-                            <div class="text-xs text-gray-500">{{ $log->created_at->format('H:i:s') }}</div>
+                            <div class="text-sm text-gray-900">{{ $log->created_at ? $log->created_at->format('d/m/Y') : '-' }}</div>
+                            <div class="text-xs text-gray-500">{{ $log->created_at ? $log->created_at->format('H:i:s') : '-' }}</div>
                         </td>
                         <td class="px-4 py-3 whitespace-nowrap">
                             <div class="text-sm font-mono text-gray-900">
@@ -195,10 +213,16 @@
                                         {{ $log->user->name ?? 'System' }}
                                     </div>
                                     <div class="text-xs text-gray-500">
+                                        @if($log->user)
                                         <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">
                                             {{ $log->user->role ?? '-' }}
                                         </span>
                                         <div class="mt-1">{{ $log->user->email ?? '-' }}</div>
+                                        @else
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-800">
+                                            System/Guest
+                                        </span>
+                                        @endif
                                     </div>
                                 </div>
                             </div>
@@ -262,7 +286,7 @@
                             </button>
                         </td>
                         <td class="px-4 py-3 whitespace-nowrap">
-                            <span class="px-2 py-1 text-xs font-mono bg-gray-100 rounded">{{ $log->ip_address }}</span>
+                            <span class="px-2 py-1 text-xs font-mono bg-gray-100 rounded">{{ $log->ip_address ?? '-' }}</span>
                         </td>
                     </tr>
                 @empty
@@ -281,7 +305,7 @@
     </div>
     
     <!-- Pagination -->
-    @if($logs->hasPages())
+    @if(method_exists($logs, 'hasPages') && $logs->hasPages())
         <div class="mt-6">
             {{ $logs->withQueryString()->links() }}
         </div>
@@ -315,22 +339,21 @@
     </div>
 </div>
 
-<!-- Statistik Section -->
+<!-- Statistik Section (hanya tampil jika ada data) -->
+@if($logs->count() > 0)
 <div class="bg-white rounded-xl shadow-sm p-6 mt-6">
     <h3 class="text-lg font-bold text-gray-900 mb-4">Statistik Aktivitas</h3>
     
     @php
-        // Hitung statistik dari logs
-        $stats = [
-            'total' => $logs->total(),
-            'login' => $logs->where('tipe', 'login')->count(),
-            'logout' => $logs->where('tipe', 'logout')->count(),
-            'create' => $logs->where('tipe', 'create')->count(),
-            'update' => $logs->where('tipe', 'update')->count(),
-            'delete' => $logs->where('tipe', 'delete')->count(),
-            'approve' => $logs->where('tipe', 'approve')->count(),
-            'reject' => $logs->where('tipe', 'reject')->count(),
-        ];
+        // Hitung statistik dari logs (aman untuk Collection)
+        $totalCount = $logs->count();
+        $loginCount = $logs->where('tipe', 'login')->count();
+        $logoutCount = $logs->where('tipe', 'logout')->count();
+        $createCount = $logs->where('tipe', 'create')->count();
+        $updateCount = $logs->where('tipe', 'update')->count();
+        $deleteCount = $logs->where('tipe', 'delete')->count();
+        $approveCount = $logs->where('tipe', 'approve')->count();
+        $rejectCount = $logs->where('tipe', 'reject')->count();
         
         // Hitung aktivitas per user
         $userStats = [];
@@ -351,6 +374,9 @@
         usort($userStats, function($a, $b) {
             return $b['count'] <=> $a['count'];
         });
+        
+        // Data untuk progress bar
+        $maxCount = max($loginCount, $logoutCount, $createCount, $updateCount, $deleteCount, $approveCount, $rejectCount);
     @endphp
     
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -358,31 +384,103 @@
         <div>
             <h4 class="font-medium text-gray-700 mb-3">Aktivitas per Tipe</h4>
             <div class="space-y-2">
-                @foreach(['login', 'logout', 'create', 'update', 'delete', 'approve', 'reject'] as $tipe)
-                    @if($stats[$tipe] > 0)
-                    <div class="flex items-center justify-between">
-                        <div class="flex items-center">
-                            @switch($tipe)
-                                @case('login') <i class="fas fa-sign-in-alt text-blue-500 mr-2"></i> @break
-                                @case('logout') <i class="fas fa-sign-out-alt text-indigo-500 mr-2"></i> @break
-                                @case('create') <i class="fas fa-plus-circle text-green-500 mr-2"></i> @break
-                                @case('update') <i class="fas fa-edit text-yellow-500 mr-2"></i> @break
-                                @case('delete') <i class="fas fa-trash-alt text-red-500 mr-2"></i> @break
-                                @case('approve') <i class="fas fa-check-circle text-emerald-500 mr-2"></i> @break
-                                @case('reject') <i class="fas fa-times-circle text-orange-500 mr-2"></i> @break
-                            @endswitch
-                            <span class="text-sm">{{ ucfirst($tipe) }}</span>
-                        </div>
-                        <span class="text-sm font-semibold">{{ $stats[$tipe] }}</span>
+                @if($loginCount > 0)
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center">
+                        <i class="fas fa-sign-in-alt text-blue-500 mr-2 w-5"></i>
+                        <span class="text-sm">Login</span>
                     </div>
-                    @endif
-                @endforeach
+                    <span class="text-sm font-semibold">{{ $loginCount }}</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-1.5">
+                    <div class="bg-blue-600 h-1.5 rounded-full" style="width: {{ $maxCount > 0 ? ($loginCount / $maxCount) * 100 : 0 }}%"></div>
+                </div>
+                @endif
+                
+                @if($logoutCount > 0)
+                <div class="flex items-center justify-between mt-3">
+                    <div class="flex items-center">
+                        <i class="fas fa-sign-out-alt text-indigo-500 mr-2 w-5"></i>
+                        <span class="text-sm">Logout</span>
+                    </div>
+                    <span class="text-sm font-semibold">{{ $logoutCount }}</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-1.5">
+                    <div class="bg-indigo-600 h-1.5 rounded-full" style="width: {{ $maxCount > 0 ? ($logoutCount / $maxCount) * 100 : 0 }}%"></div>
+                </div>
+                @endif
+                
+                @if($createCount > 0)
+                <div class="flex items-center justify-between mt-3">
+                    <div class="flex items-center">
+                        <i class="fas fa-plus-circle text-green-500 mr-2 w-5"></i>
+                        <span class="text-sm">Tambah Data</span>
+                    </div>
+                    <span class="text-sm font-semibold">{{ $createCount }}</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-1.5">
+                    <div class="bg-green-600 h-1.5 rounded-full" style="width: {{ $maxCount > 0 ? ($createCount / $maxCount) * 100 : 0 }}%"></div>
+                </div>
+                @endif
+                
+                @if($updateCount > 0)
+                <div class="flex items-center justify-between mt-3">
+                    <div class="flex items-center">
+                        <i class="fas fa-edit text-yellow-500 mr-2 w-5"></i>
+                        <span class="text-sm">Update Data</span>
+                    </div>
+                    <span class="text-sm font-semibold">{{ $updateCount }}</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-1.5">
+                    <div class="bg-yellow-600 h-1.5 rounded-full" style="width: {{ $maxCount > 0 ? ($updateCount / $maxCount) * 100 : 0 }}%"></div>
+                </div>
+                @endif
+                
+                @if($deleteCount > 0)
+                <div class="flex items-center justify-between mt-3">
+                    <div class="flex items-center">
+                        <i class="fas fa-trash-alt text-red-500 mr-2 w-5"></i>
+                        <span class="text-sm">Hapus Data</span>
+                    </div>
+                    <span class="text-sm font-semibold">{{ $deleteCount }}</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-1.5">
+                    <div class="bg-red-600 h-1.5 rounded-full" style="width: {{ $maxCount > 0 ? ($deleteCount / $maxCount) * 100 : 0 }}%"></div>
+                </div>
+                @endif
+                
+                @if($approveCount > 0)
+                <div class="flex items-center justify-between mt-3">
+                    <div class="flex items-center">
+                        <i class="fas fa-check-circle text-emerald-500 mr-2 w-5"></i>
+                        <span class="text-sm">Persetujuan</span>
+                    </div>
+                    <span class="text-sm font-semibold">{{ $approveCount }}</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-1.5">
+                    <div class="bg-emerald-600 h-1.5 rounded-full" style="width: {{ $maxCount > 0 ? ($approveCount / $maxCount) * 100 : 0 }}%"></div>
+                </div>
+                @endif
+                
+                @if($rejectCount > 0)
+                <div class="flex items-center justify-between mt-3">
+                    <div class="flex items-center">
+                        <i class="fas fa-times-circle text-orange-500 mr-2 w-5"></i>
+                        <span class="text-sm">Penolakan</span>
+                    </div>
+                    <span class="text-sm font-semibold">{{ $rejectCount }}</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-1.5">
+                    <div class="bg-orange-600 h-1.5 rounded-full" style="width: {{ $maxCount > 0 ? ($rejectCount / $maxCount) * 100 : 0 }}%"></div>
+                </div>
+                @endif
             </div>
         </div>
         
         <!-- Top Users -->
+        @if(count($userStats) > 0)
         <div>
-            <h4 class="font-medium text-gray-700 mb-3">Top 5 Pengguna Aktif</h4>
+            <h4 class="font-medium text-gray-700 mb-3">Top {{ min(5, count($userStats)) }} Pengguna Aktif</h4>
             <div class="space-y-3">
                 @foreach(array_slice($userStats, 0, 5) as $stat)
                 <div class="flex items-center justify-between">
@@ -402,8 +500,32 @@
                 @endforeach
             </div>
         </div>
+        @endif
+    </div>
+    
+    <!-- Ringkasan -->
+    <div class="mt-4 pt-4 border-t border-gray-200">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+            <div class="bg-gray-50 p-3 rounded-lg">
+                <p class="text-2xl font-bold text-gray-800">{{ $totalCount }}</p>
+                <p class="text-xs text-gray-500">Total Aktivitas</p>
+            </div>
+            <div class="bg-gray-50 p-3 rounded-lg">
+                <p class="text-2xl font-bold text-blue-600">{{ $loginCount }}</p>
+                <p class="text-xs text-gray-500">Login</p>
+            </div>
+            <div class="bg-gray-50 p-3 rounded-lg">
+                <p class="text-2xl font-bold text-green-600">{{ $createCount + $updateCount }}</p>
+                <p class="text-xs text-gray-500">Modifikasi Data</p>
+            </div>
+            <div class="bg-gray-50 p-3 rounded-lg">
+                <p class="text-2xl font-bold text-red-600">{{ $deleteCount }}</p>
+                <p class="text-xs text-gray-500">Penghapusan</p>
+            </div>
+        </div>
     </div>
 </div>
+@endif
 
 <!-- Legenda -->
 <div class="bg-white rounded-xl shadow-sm p-6 mt-6">
@@ -412,6 +534,10 @@
         <div class="flex items-center">
             <span class="badge-log-type badge-login mr-2">Login</span>
             <span class="text-sm text-gray-600">User masuk ke sistem</span>
+        </div>
+        <div class="flex items-center">
+            <span class="badge-log-type badge-logout mr-2">Logout</span>
+            <span class="text-sm text-gray-600">User keluar sistem</span>
         </div>
         <div class="flex items-center">
             <span class="badge-log-type badge-create mr-2">Create</span>
@@ -424,6 +550,14 @@
         <div class="flex items-center">
             <span class="badge-log-type badge-delete mr-2">Delete</span>
             <span class="text-sm text-gray-600">Penghapusan data</span>
+        </div>
+        <div class="flex items-center">
+            <span class="badge-log-type badge-approve mr-2">Approve</span>
+            <span class="text-sm text-gray-600">Persetujuan peminjaman</span>
+        </div>
+        <div class="flex items-center">
+            <span class="badge-log-type badge-reject mr-2">Reject</span>
+            <span class="text-sm text-gray-600">Penolakan peminjaman</span>
         </div>
     </div>
 </div>
@@ -485,11 +619,6 @@ function closeLogDetail() {
     document.getElementById('logDetailModal').classList.add('hidden');
 }
 
-// Auto refresh halaman setiap 30 detik (opsional)
-setTimeout(() => {
-    location.reload();
-}, 30000);
-
 // Format tanggal default untuk filter
 document.addEventListener('DOMContentLoaded', function() {
     // Set tanggal default untuk filter
@@ -517,11 +646,14 @@ document.addEventListener('DOMContentLoaded', function() {
     });
     
     // Close modal dengan click backdrop
-    document.getElementById('logDetailModal').addEventListener('click', function(e) {
-        if (e.target === this) {
-            closeLogDetail();
-        }
-    });
+    const modal = document.getElementById('logDetailModal');
+    if (modal) {
+        modal.addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeLogDetail();
+            }
+        });
+    }
 });
 </script>
 @endpush
